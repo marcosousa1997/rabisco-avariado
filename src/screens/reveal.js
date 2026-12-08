@@ -32,7 +32,8 @@ export function reveal(root) {
           const frame = h('div', { class: 'pad-frame reveal-frame' }, canvas);
           li.append(frame);
           requestAnimationFrame(() => {
-            const w = Math.min(li.clientWidth - 28, 340) || 300;
+            const maxH = (li.closest('.pages')?.clientHeight || 520) - 70;
+            const w = Math.max(140, Math.min(li.clientWidth - 28, 340, maxH / pg.drawing.aspect)) || 300;
             frame.style.width = w + 'px'; frame.style.height = Math.round(w * pg.drawing.aspect) + 'px';
             if (latest) cancels.push(replayDrawing(canvas, pg.drawing, w));
             else renderDrawing(canvas, pg.drawing, w);

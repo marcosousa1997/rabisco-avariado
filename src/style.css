@@ -330,3 +330,7 @@ button { cursor: pointer; }
 }
 .screen.pass { padding-top: calc(env(safe-area-inset-top, 0px) + 60px); }
 .rpts:empty { display: none; }
+
+.wait-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 10px; }
+.wait-pencil svg { width: 78px; height: 101px; display: block; }
+.wait-body .stack { align-self: stretch; }

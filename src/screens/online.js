@@ -266,12 +266,13 @@ function waiting(root, ctx, st0) {
   }
   const r0 = st.room;
   root.replaceChildren(
-    h('main', { class: 'screen', style: { alignItems: 'center', textAlign: 'center', justifyContent: 'center' } },
+    h('main', { class: 'screen' },
       h('div', { class: 'topbar' }, h('span', null, `Ronda ${r0.round} de ${r0.settings.rounds || 1}`), r0.deadline ? h('span', { class: 'clock' }, icon('clock'), timeEl) : h('span', { class: 'clock calm' }, 'Sem limite de tempo')),
-      !spec && h('div', { class: 'wait-pencil', style: { transform: 'scale(.55)', height: '110px', marginTop: '-20px' }, html: PENCIL_SVG }),
-      h('h1', { class: 'title sm' }, spec ? 'A ver a partida' : 'Boa! Já entregaste.'),
-      h('p', { class: 'lead sm' }, spec ? 'Entraste a meio. Juntas-te na próxima partida.' : 'À espera dos outros…'),
-      info, list, actions)
+      h('div', { class: 'wait-body' },
+        !spec && h('div', { class: 'wait-pencil', html: PENCIL_SVG }),
+        h('h1', { class: 'title sm' }, spec ? 'A ver a partida' : 'Boa! Já entregaste.'),
+        h('p', { class: 'lead sm' }, spec ? 'Entraste a meio. Juntas-te na próxima partida.' : 'À espera dos outros…'),
+        info, list, actions))
   );
   fill();
   return { update(s) { st = s; fill(); }, destroy() { clearInterval(iv); } };
@@ -317,7 +318,7 @@ function wordScreen(root, ctx, st0) {
     };
     root.replaceChildren(
       h('main', { class: 'screen scroll' },
-        h('div', { class: 'topbar' }, h('span', null, `Ronda ${st.room.round} de ${st.room.settings.rounds || 1}`), h('span', { class: 'clock' }, icon('clock'), timeEl)),
+        h('div', { class: 'topbar' }, h('span', null, `Ronda ${st.room.round} de ${st.room.settings.rounds || 1}`), (ctx.deadlineMs() ? h('span', { class: 'clock' }, icon('clock'), timeEl) : h('span', { class: 'clock calm' }, 'Sem limite de tempo'))),
         h('h1', { class: 'title sm' }, 'Escolhe a tua palavra secreta'),
         h('p', { class: 'lead sm' }, 'Ninguém a vê até ao fim. É a primeira página do teu livro.'),
         h('div', { class: 'card' },
@@ -488,7 +489,8 @@ function revealScreen(root, ctx, st0) {
           const frame = h('div', { class: 'pad-frame reveal-frame' }, canvas);
           li.append(frame);
           requestAnimationFrame(() => {
-            const w = Math.min(li.clientWidth - 28, 340) || 300;
+            const maxH = (li.closest('.pages')?.clientHeight || 520) - 70;
+            const w = Math.max(140, Math.min(li.clientWidth - 28, 340, maxH / pg.drawing.aspect)) || 300;
             frame.style.width = w + 'px'; frame.style.height = Math.round(w * pg.drawing.aspect) + 'px';
             if (latest) cancels.push(replayDrawing(canvas, pg.drawing, w)); else renderDrawing(canvas, pg.drawing, w);
           });
