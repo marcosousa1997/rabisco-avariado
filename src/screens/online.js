@@ -254,16 +254,16 @@ function waiting(root, ctx, st0) {
     info.textContent = `${players.length - missing.length} de ${players.length} entregaram`;
     list.replaceChildren(...missing.map((p) => h('li', { class: p.away ? 'away' : '' }, p.name + (p.away ? ' (ausente)' : ''))));
     const hostP = st.players.find((p) => p.uid === r.host);
-    actions.replaceChildren(
+    actions.replaceChildren(...[
       ctx.host && h('button', { class: 'btn btn-ghost', onClick: async () => { await run(() => api.advance(ctx.code, r.step)); ctx.refresh(); } }, 'Avançar para todos'),
       !ctx.host && hostP?.away && h('button', { class: 'btn btn-ghost', onClick: async () => { const ok = await run(() => api.takeHost(ctx.code)); toast(ok ? 'Agora és o anfitrião' : 'O anfitrião ainda está por aí'); ctx.refresh(); } }, 'O anfitrião sumiu. Assumir')
-    );
+    ].filter(Boolean));
     tick();
   }
   const r0 = st.room;
   root.replaceChildren(
     h('main', { class: 'screen', style: { alignItems: 'center', textAlign: 'center', justifyContent: 'center' } },
-      h('div', { class: 'topbar' }, h('span', null, `Ronda ${r0.round} de ${r0.settings.rounds || 1}`), h('span', { class: 'clock' }, icon('clock'), timeEl)),
+      h('div', { class: 'topbar' }, h('span', null, `Ronda ${r0.round} de ${r0.settings.rounds || 1}`), r0.deadline ? h('span', { class: 'clock' }, icon('clock'), timeEl) : h('span', { class: 'clock calm' }, 'Sem limite de tempo')),
       h('h1', { class: 'title sm' }, spec ? 'A ver a partida' : 'Entregue!'),
       h('p', { class: 'lead sm' }, spec ? 'Entraste a meio. Juntas-te na próxima partida.' : 'À espera dos outros…'),
       info, list, actions)
