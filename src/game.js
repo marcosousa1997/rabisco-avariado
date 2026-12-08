@@ -1,0 +1,170 @@
+// Controlador do modo à mesa: transições de estado. Sem DOM.
+
+import { S, persist } from './state.js';
+import { newRound, setWord, addPage, stepType, drawCard, scoreRound } from './engine.js';
+
+const go = () => { persist(); S.render(); };
+
+export function cleanNames(names) {
+  return names.map((n) => n.trim().replace(/\s+/g, ' ')).filter(Boolean);
+}
+
+export function startGame(setup) {
+  const players = cleanNames(setup.names);
+  S.game = {
+    players,
+    settings: { short: setup.short, rounds: setup.rounds, drawSec: setup.drawSec, guessSec: setup.guessSec, scoring: setup.scoring },
+    roundNo: 1,
+    totals: players.map(() => 0),
+    roundPts: null,
+    used: [],
+    round: newRound(players, { short: setup.short }),
+    stage: 'words', // 'words' | 'play'
+    step: 0,
+    turn: 0,
+    phase: 'pass', // 'pass' | 'word' | 'task' | 'reveal' | 'scores'
+    card: null,
+    deadline: null,
+    draft: null,
+    reveal: { book: 0, shown: 1 },
+    votes: {},
+    judge: {}
+  };
+  S.view = 'game';
+  go();
+}
+
+export function abandonGame() {
+  S.game = null;
+  S.view = 'home';
+  go();
+}
+
+export function resumeGame() {
+  if (S.game) { S.view = 'game'; go(); }
+}
+
+/** O jogador tocou e segurou no ecrã de passagem: mostra a sua vez. */
+export function enterTurn() {
+  const g = S.game;
+  if (g.stage === 'words') {
+    g.phase = 'word';
+    g.card = drawCard(Math.random, new Set(g.used));
+  } else {
+    g.phase = 'task';
+    const sec = stepType(g.step) === 'draw' ? g.settings.drawSec : g.settings.guessSec;
+    g.deadline = sec > 0 ? Date.now() + sec * 1000 : null; // 0 = sem limite de tempo
+    g.draft = null;
+  }
+  go();
+}
+
+function advanceTurn() {
+  const g = S.game;
+  const n = g.players.length;
+  g.turn += 1;
+  g.draft = null;
+  g.deadline = null;
+  g.card = null;
+  if (g.turn >= n) {
+    g.turn = 0;
+    if (g.stage === 'words') {
+      g.stage = 'play';
+      g.step = 0;
+    } else {
+      g.step += 1;
+      if (g.step >= g.round.steps) {
+        g.phase = 'reveal';
+        g.reveal = { book: 0, shown: 1 };
+        g.votes = {};
+        g.judge = {};
+        return;
+      }
+    }
+  }
+  g.phase = 'pass';
+}
+
+export function submitWord(text) {
+  const g = S.game;
+  const word = String(text).trim();
+  setWord(g.round, g.turn, word);
+  g.used.push(word);
+  advanceTurn();
+  go();
+}
+
+export function submitTask(content) {
+  const g = S.game;
+  addPage(g.round, g.players.length, g.turn, g.step, content);
+  advanceTurn();
+  go();
+}
+
+// --- Revelação ---
+
+export function revealNext() {
+  const g = S.game;
+  const book = g.round.books[g.reveal.book];
+  if (g.reveal.shown < book.pages.length) g.reveal.shown += 1;
+  go();
+}
+
+export function setVote(owner, kind, player) {
+  const g = S.game;
+  const v = (g.votes[owner] ||= { drawing: null, guess: null });
+  v[kind] = v[kind] === player ? null : player;
+  go();
+}
+
+/** Moderador aceita (ou recusa) um palpite. `auto` é o que o texto decidiu sozinho. */
+export function toggleJudge(key, auto) {
+  const g = S.game;
+  g.judge ||= {};
+  const current = typeof g.judge[key] === 'boolean' ? g.judge[key] : auto;
+  const next = !current;
+  if (next === auto) delete g.judge[key];
+  else g.judge[key] = next;
+  go();
+}
+
+export function nextBook() {
+  const g = S.game;
+  if (g.reveal.book + 1 < g.round.books.length) {
+    g.reveal = { book: g.reveal.book + 1, shown: 1 };
+  } else {
+    const pts = scoreRound(g.round, g.players.length, { mode: g.settings.scoring === 'competitivo' ? 'competitivo' : 'amigavel', votes: g.votes, judge: g.judge });
+    g.roundPts = g.settings.scoring === 'off' ? g.players.map(() => 0) : pts;
+    g.totals = g.totals.map((t, i) => t + g.roundPts[i]);
+    g.phase = 'scores';
+  }
+  go();
+}
+
+export function nextRound() {
+  const g = S.game;
+  g.roundNo += 1;
+  g.round = newRound(g.players, { short: g.settings.short });
+  g.stage = 'words';
+  g.step = 0;
+  g.turn = 0;
+  g.phase = 'pass';
+  g.roundPts = null;
+  g.votes = {};
+  g.judge = {};
+  go();
+}
+
+export function playAgain() {
+  const g = S.game;
+  startGame({ names: g.players, ...g.settings });
+}
+
+export function estimateMinutes(n, short, drawSec, guessSec, rounds) {
+  // Sem limite (0): estimativa com tempos típicos
+  drawSec = drawSec || 75;
+  guessSec = guessSec || 35;
+  const k = short ? Math.min(n % 2 ? n - 1 : n, 4) : n % 2 ? n - 1 : n;
+  const secs = n * ((k / 2) * (drawSec + 12) + (k / 2) * (guessSec + 12)) + n * 25;
+  return Math.max(1, Math.round((secs * rounds) / 60));
+}
