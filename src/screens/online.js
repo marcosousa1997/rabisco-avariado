@@ -1,6 +1,7 @@
 // Modo online: menu, lobby, jogo sincronizado e revelação controlada pelo anfitrião.
 import { S } from '../state.js';
-import { h, icon, fmtTime, PLAYER_COLORS } from '../ui.js';
+import { h, icon, fmtTime, PLAYER_COLORS, PENCIL_SVG, codeTiles, podium, confetti } from '../ui.js';
+import { flipTo } from '../flip.js';
 import { api, watchRoom, ensureSession, friendly } from '../net.js';
 import { drawCard, stepType, finalHit, pairHit, finalKey, pairKey, catKey, scoreRound } from '../engine.js';
 import { evaluate, statusEl, catRow } from './catcheck.js';
@@ -148,7 +149,8 @@ function room(root) {
         : key.startsWith('word') ? (st.task?.mine ? waiting : wordScreen)
         : key.startsWith('play') ? (st.task?.mine ? waiting : taskScreen)
         : key.startsWith('reveal') ? revealScreen : endScreen;
-      mounted = { key, api: mk(root, ctx, st) || {} };
+      const first = !mounted;
+      mounted = { key, api: (first ? mk(root, ctx, st) : flipTo(root, () => mk(root, ctx, st))) || {} };
     } else {
       mounted.api.update?.(st);
     }
@@ -187,6 +189,7 @@ const dot = (p) => h('span', { class: 'dot', style: { background: colorOf(p.colo
 function lobby(root, ctx, st0) {
   let sig = '';
   let st = st0;
+  let firstDraw = true;
   const draw = () => {
     const top = root.querySelector('main')?.scrollTop ?? 0;
     const r = st.room;
@@ -198,16 +201,15 @@ function lobby(root, ctx, st0) {
     root.replaceChildren(
       h('main', { class: 'screen scroll' },
         h('button', { class: 'back', onClick: async () => { await run(() => api.leave(ctx.code)); leaveToMenu(); } }, icon('back'), 'Sair da sala'),
-        h('p', { class: 'sumline' }, 'Código da sala'),
-        h('div', { class: 'code-big', 'aria-label': 'Código ' + ctx.code.split('').join(' ') }, ctx.code),
+        h('div', { class: 'code-card' }, h('p', { class: 'sumline' }, 'Código da sala'), codeTiles(ctx.code, firstDraw)),
         h('div', { class: 'row' },
           h('button', { class: 'btn btn-ghost', onClick: async () => {
             if (navigator.share) { try { await navigator.share({ title: 'Rabisco Avariado', text: `Entra na minha sala: ${ctx.code}`, url: link }); return; } catch { /* cancelado */ } }
             try { await navigator.clipboard.writeText(link); toast('Link copiado'); } catch { toast(link); }
           } }, 'Convidar'),
           h('button', { class: 'btn btn-ghost', onClick: async () => { try { await navigator.clipboard.writeText(ctx.code); toast('Código copiado'); } catch { toast(ctx.code); } } }, 'Copiar código')),
-        h('h2', { class: 'label' }, `Jogadores (${st.players.length})`),
-        h('ol', { class: 'players' }, st.players.map((p) => h('li', { class: 'player' + (p.away ? ' away' : '') }, dot(p), h('span', { class: 'rname' }, p.name), p.uid === r.host && h('span', { class: 'tag' }, 'anfitrião'), p.uid === st.me.uid && h('span', { class: 'tag' }, 'tu')))),
+        h('h2', { class: 'label' }, `Jogadores · ${st.players.length}`),
+        h('ol', { class: 'players cards' }, st.players.map((p) => h('li', { class: 'player' + (p.away ? ' away' : '') }, dot(p), h('span', { class: 'rname' }, p.name), p.uid === r.host && h('span', { class: 'tag' }, 'anfitrião'), p.uid === st.me.uid && h('span', { class: 'tag tag-you' }, 'tu')))),
         isHost
           ? h('div', { class: 'opts' },
               SEG('Rondas', [[1, '1'], [2, '2'], [3, '3']], s.rounds, (v) => set({ rounds: v })),
@@ -228,6 +230,7 @@ function lobby(root, ctx, st0) {
       )
     );
     root.querySelector('main').scrollTop = top;
+    firstDraw = false;
   };
   const sigOf = (s) => JSON.stringify([s.room.host, s.room.settings, s.players.map((p) => [p.uid, p.name, p.away])]);
   sig = sigOf(st); draw();
@@ -265,7 +268,8 @@ function waiting(root, ctx, st0) {
   root.replaceChildren(
     h('main', { class: 'screen', style: { alignItems: 'center', textAlign: 'center', justifyContent: 'center' } },
       h('div', { class: 'topbar' }, h('span', null, `Ronda ${r0.round} de ${r0.settings.rounds || 1}`), r0.deadline ? h('span', { class: 'clock' }, icon('clock'), timeEl) : h('span', { class: 'clock calm' }, 'Sem limite de tempo')),
-      h('h1', { class: 'title sm' }, spec ? 'A ver a partida' : 'Entregue!'),
+      !spec && h('div', { class: 'wait-pencil', style: { transform: 'scale(.55)', height: '110px', marginTop: '-20px' }, html: PENCIL_SVG }),
+      h('h1', { class: 'title sm' }, spec ? 'A ver a partida' : 'Boa! Já entregaste.'),
       h('p', { class: 'lead sm' }, spec ? 'Entraste a meio. Juntas-te na próxima partida.' : 'À espera dos outros…'),
       info, list, actions)
   );
@@ -411,7 +415,7 @@ function taskScreen(root, ctx, st0) {
         h('button', { class: 'icon-btn', 'aria-label': 'Sair do ecrã completo', onClick: () => fsBtn.click() }, icon('shrink')),
         h('span', { class: 'hand word-hl' }, word), h('span', { class: 'grow' }), !unlimited && timeEl2,
         h('button', { class: 'chip-done', onClick: () => finish(false) }, 'Já está')),
-      box, toolbar, h('button', { class: 'btn', onClick: () => finish(false) }, 'Já está'));
+      box, toolbar, h('button', { class: 'btn blue', onClick: () => finish(false) }, 'Já está'));
     root.replaceChildren(screen);
     pad = new DrawingPad(box, { drawing, onChange: () => { dirty = true; } });
     cleanups.push(() => pad.destroy());
@@ -586,7 +590,8 @@ function endScreen(root, ctx, st0) {
     const top = order[0]?.total ?? 0;
     root.replaceChildren(h('main', { class: 'screen scroll' },
       h('div', { class: 'topbar' }, h('span', null, 'Fim do jogo')),
-      h('h1', { class: 'title' }, on ? 'Pontos finais' : 'Obrigado por jogarem!'),
+      h('h1', { class: 'title' }, on ? 'Fim de jogo!' : 'Obrigado por jogarem!'),
+      on && top > 0 && order.length > 1 && podium(order, colorOf),
       on && h('ol', { class: 'ranking' }, order.map((p, pos) => h('li', { class: 'rank' + (p.total === top && top > 0 ? ' lead' : '') },
         h('span', { class: 'pos' }, pos + 1), h('span', { class: 'dot', style: { background: colorOf(p.i) } }, (p.name[0] || '?').toUpperCase()),
         h('span', { class: 'rname' }, p.name), h('span', { class: 'rtotal' }, p.total)))),
@@ -597,5 +602,6 @@ function endScreen(root, ctx, st0) {
         h('button', { class: 'btn btn-ghost', onClick: () => leaveToMenu() }, 'Sair para o início'))));
   };
   draw();
+  if (st.room.settings.scoring === 'competitivo') confetti(root);
   return { update(s) { st = s; draw(); } };
 }

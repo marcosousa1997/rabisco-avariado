@@ -15,9 +15,11 @@ import { reveal } from './screens/reveal.js';
 import { scores } from './screens/scores.js';
 import { keepAwake } from './wake.js';
 import { online, O } from './screens/online.js';
+import { flipTo } from './flip.js';
 
 const root = document.getElementById('app');
 let cleanup = null;
+let lastKey = null;
 
 function render() {
   cleanup?.();
@@ -28,7 +30,10 @@ function render() {
   else fn = { home, rules, setup, online }[S.view];
   fn ??= home;
   if (!(S.view === 'game' && g)) keepAwake(false);
-  cleanup = fn(root) || null;
+  const key = S.view + ':' + (S.view === 'game' && g ? g.phase : '');
+  const flip = lastKey != null && key !== lastKey;
+  lastKey = key;
+  cleanup = (flip ? flipTo(root, () => fn(root)) : fn(root)) || null;
   window.scrollTo(0, 0);
 }
 S.render = render;

@@ -10,17 +10,17 @@ export function home(root) {
     root.replaceChildren(
       h('main', { class: 'screen home' },
         h('div', { class: 'home-hero' },
-          h('div', { html: PENCIL_SVG }),
+          h('div', { class: 'home-pencil', html: PENCIL_SVG }),
           h('h1', { class: 'logo' }, 'Rabisco', h('br'), h('span', { class: 'hl' }, 'Avariado')),
-          h('p', { class: 'lead' }, 'Desenha o que lês, adivinha o que vês. No fim, vê o que a roda fez à palavra.')
+          h('p', { class: 'lead' }, 'Desenha, passa e vê no que deu.')
         ),
         h('nav', { class: 'stack', 'aria-label': 'Começar' },
           resume && h('button', { class: 'btn', onClick: resumeGame },
             'Continuar jogo ', h('small', { class: 'btn-sub' }, `ronda ${resume.roundNo}`)),
           h('button', { class: resume ? 'btn btn-ghost' : 'btn', onClick: () => { S.view = 'setup'; S.render(); } },
-            'Jogar num só telemóvel'),
-          h('button', { class: 'btn btn-ghost', onClick: () => { S.view = 'online'; S.render(); } }, 'Salas online'),
-          h('button', { class: 'btn btn-text', onClick: () => { S.view = 'rules'; S.render(); } }, 'Como se joga'),
+            'Jogar neste telemóvel'),
+          h('button', { class: 'btn blue', onClick: () => { S.view = 'online'; S.render(); } }, 'Jogar online com amigos'),
+          h('button', { class: 'btn btn-ghost btn-sm', onClick: () => { S.view = 'rules'; S.render(); } }, 'Como se joga'),
           resume && h('button', { class: 'btn btn-text btn-danger', onClick: () => {
             if (!confirmDiscard) { confirmDiscard = true; draw(); setTimeout(() => { confirmDiscard = false; if (root.isConnected && S.view === 'home') draw(); }, 3500); }
             else abandonGame();

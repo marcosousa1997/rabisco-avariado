@@ -5,7 +5,7 @@ export function h(tag, props, ...kids) {
   for (const [k, v] of Object.entries(props || {})) {
     if (v == null || v === false) continue;
     if (k === 'class') el.className = v;
-    else if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
+    else if (k === 'style' && typeof v === 'object') { for (const [p, val] of Object.entries(v)) { if (p.startsWith('--')) el.style.setProperty(p, val); else el.style[p] = val; } }
     else if (k === 'html') el.innerHTML = v; // só para SVG estático nosso
     else if (k.startsWith('on')) el.addEventListener(k.slice(2).toLowerCase(), v);
     else el.setAttribute(k, v === true ? '' : v);
@@ -43,9 +43,42 @@ export function icon(name) {
   return s;
 }
 
-export const PENCIL_SVG = `<svg width="150" height="132" viewBox="0 0 170 150" aria-hidden="true" fill="none" stroke="#1E1B2E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-<path d="M14 120 C 40 96, 52 132, 78 112 S 120 96, 150 124" stroke="#2B50D6" stroke-width="4"/>
-<g transform="rotate(-38 92 64)"><rect x="40" y="52" width="92" height="26" rx="4" fill="#FFD447"/><rect x="132" y="52" width="18" height="26" rx="3" fill="#F28C8C"/><line x1="128" y1="52" x2="128" y2="78"/><path d="M40 52 L22 65 L40 78 Z" fill="#F3D9B1"/><path d="M16 58 L10 54 M14 70 L7 72 M20 50 L18 43"/><circle cx="70" cy="62" r="2.5" fill="#1E1B2E"/><circle cx="86" cy="62" r="2.5" fill="#1E1B2E"/><path d="M72 71 Q 78 67 84 71"/></g></svg>`;
+export const PENCIL_SVG = `<svg role="img" aria-label="Lápis a rabiscar" width="150" height="195" viewBox="0 0 200 260" fill="none" stroke-linejoin="round" stroke-linecap="round">
+<path d="M100 216 C60 222 36 240 62 248 C96 258 120 232 92 230 C70 228 70 250 112 252 C150 254 170 238 186 226" stroke="#2B50D6" stroke-width="6"/>
+<g stroke="#1E1B2E" stroke-width="5"><path d="M70 38H100V172H70Z" fill="#FFD447"/><path d="M100 38H130V172H100Z" fill="#F0B400"/><path d="M70 38V30H130V38" fill="#C9CDD6"/><path d="M70 30Q70 8 100 8Q130 8 130 30Z" fill="#FF6B5A"/><path d="M70 172H130L100 216Z" fill="#F6D3A8"/><path d="M100 172H130L100 216Z" fill="#E3B98A"/><path d="M89 200L111 200L100 216Z" fill="#1E1B2E"/></g>
+<path d="M70 48H130M70 56H130" stroke="#1E1B2E" stroke-width="3"/><path d="M82 82V150" stroke="#fff" stroke-width="5" opacity=".7"/></svg>`;
+
+const CODE_COLORS = ['#FFD447', '#FF8FA3', '#7FD8B9', '#9DB4FF'];
+const CODE_ROT = [-4, 3, -2, 4];
+export function codeTiles(code, animate) {
+  return h('div', { class: 'code-tiles' + (animate ? ' anim' : ''), role: 'img', 'aria-label': 'Código ' + code.split('').join(' ') },
+    code.split('').map((ch, i) => h('span', { class: 'code-tile', 'aria-hidden': 'true', style: { background: CODE_COLORS[i % 4], '--r': CODE_ROT[i % 4] + 'deg', '--i': i } }, ch)));
+}
+
+const CROWN = '<svg class="crown" aria-hidden="true" width="40" height="28" viewBox="0 0 40 28"><path d="M4 24L2 6l10 8L20 2l8 12 10-8-2 18Z" fill="#FFD447" stroke="#1E1B2E" stroke-width="3" stroke-linejoin="round"/></svg>';
+// order: [{name, i, total}] já ordenado; colorOf(i) devolve a cor do jogador
+export function podium(order, colorOf) {
+  const slots = [[order[1], 2], [order[0], 1], [order[2], 3]].filter(([p]) => p);
+  return h('div', { class: 'podium' }, slots.map(([p, place]) =>
+    h('div', { class: 'pod pod-' + place },
+      place === 1 && h('span', { html: CROWN }),
+      h('span', { class: 'dot', style: { background: colorOf(p.i) } }, (p.name[0] || '?').toUpperCase()),
+      h('b', { class: 'pod-name' }, p.name),
+      h('div', { class: 'pod-step' }, place),
+      h('small', null, p.total + (p.total === 1 ? ' ponto' : ' pontos')))));
+}
+
+export function confetti(root) {
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  const cols = ['#FF6B5A', '#2B50D6', '#3CCB9B', '#FFD447', '#FF8FA3'];
+  const box = h('div', { class: 'confetti', 'aria-hidden': 'true' });
+  for (let i = 0; i < 36; i++) {
+    const it = h('i', { style: { left: Math.random() * 100 + '%', background: cols[i % cols.length], '--x': (Math.random() * 80 - 40) + 'px', '--rot': (Math.random() * 720 - 360) + 'deg', '--d': (2.4 + Math.random() * 1.6) + 's', '--w': Math.random() * 0.8 + 's' } });
+    box.append(it);
+  }
+  root.append(box);
+  setTimeout(() => box.remove(), 5000);
+}
 
 export function fmtTime(sec) {
   const s = Math.max(0, sec);

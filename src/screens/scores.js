@@ -1,5 +1,5 @@
 import { S } from '../state.js';
-import { h, PLAYER_COLORS } from '../ui.js';
+import { h, PLAYER_COLORS, podium, confetti } from '../ui.js';
 import { nextRound, playAgain, abandonGame } from '../game.js';
 
 export function scores(root) {
@@ -12,7 +12,8 @@ export function scores(root) {
   root.replaceChildren(
     h('main', { class: 'screen scroll' },
       h('div', { class: 'topbar' }, h('span', null, last ? 'Fim do jogo' : `Fim da ronda ${g.roundNo} de ${g.settings.rounds}`)),
-      h('h1', { class: 'title' }, on ? (last ? 'Pontos finais' : 'Pontos') : 'Boa jogada!'),
+      h('h1', { class: 'title' }, on ? (last ? 'Fim de jogo!' : 'Quem pontuou?') : 'Boa jogada!'),
+      on && last && top > 0 && order.length > 1 && podium(order, (i) => PLAYER_COLORS[i % PLAYER_COLORS.length]),
       on
         ? h('ol', { class: 'ranking' },
             order.map((p, pos) => h('li', { class: 'rank' + (p.total === top && top > 0 ? ' lead' : '') },
@@ -31,4 +32,5 @@ export function scores(root) {
           : h('button', { class: 'btn', onClick: nextRound }, 'Próxima ronda'))
     )
   );
+  if (on && last && top > 0) confetti(root);
 }

@@ -67,7 +67,7 @@ export function task(root) {
     let isFull = false;
     const screen = h('main', { class: 'screen task' });
     const fsBtn = h('button', { class: 'icon-btn', 'aria-label': 'Ecrã completo', onClick: () => { isFull = !isFull; screen.classList.toggle('full', isFull); fsBtn.innerHTML = ''; fsBtn.append(icon(isFull ? 'shrink' : 'expand')); fsBtn.setAttribute('aria-label', isFull ? 'Sair do ecrã completo' : 'Ecrã completo'); } }, icon('expand'));
-    const doneBtn = h('button', { class: 'btn', onClick: finish }, 'Já está');
+    const doneBtn = h('button', { class: 'btn blue', onClick: finish }, 'Já está');
 
     // barra de ferramentas
     const swatches = COLORS.map(([hex, label], i) => h('button', { type: 'button', class: 'swatch' + (i === 0 ? ' on' : ''), style: { background: hex }, 'aria-label': label, 'aria-pressed': String(i === 0),
@@ -117,7 +117,7 @@ export function task(root) {
       h('h1', { class: 'title sm' }, 'O que é isto?'),
       box,
       h('div', { class: 'field' }, h('label', { class: 'label', for: 'palpite' }, 'O teu palpite'), input),
-      h('button', { class: 'btn', onClick: finish }, 'Entregar palpite')
+      h('button', { class: 'btn blue', onClick: finish }, 'Entregar palpite')
     );
     root.replaceChildren(screen);
     const fit = () => {
