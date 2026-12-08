@@ -4,7 +4,7 @@
 // Para trás (botão "Voltar"), o movimento é o inverso: a folha anterior cai de cima e assenta.
 const N = 22;            // número de tiras
 const CURL = 0.42;       // comprimento da curva (fração da altura)
-const DUR = 1600;       // ms
+const DUR = 2000;       // ms
 
 let backHint = 0;
 document.addEventListener('click', (e) => {
