@@ -6,8 +6,9 @@
 // drawing = { aspect, strokes: [{ c: '#cor', w: 0.01, e: false, p: [[x, y], ...] }] }
 
 export const COLORS = [
-  ['#1E1B2E', 'Preto'], ['#2B50D6', 'Azul'], ['#D9480F', 'Laranja'], ['#2F7A3E', 'Verde'],
-  ['#E0A800', 'Amarelo'], ['#C2185B', 'Rosa'], ['#8B5A2B', 'Castanho']
+  ['#1E1B2E', 'Preto'], ['#6B6880', 'Cinzento'], ['#FFFFFF', 'Branco'], ['#D62828', 'Vermelho'],
+  ['#D9480F', 'Laranja'], ['#E0A800', 'Amarelo'], ['#2F7A3E', 'Verde'], ['#2B50D6', 'Azul'],
+  ['#7B3FBF', 'Roxo'], ['#C2185B', 'Rosa'], ['#8B5A2B', 'Castanho']
 ];
 
 export const WIDTHS = { pen: [0.009, 0.022], eraser: [0.04, 0.09] };

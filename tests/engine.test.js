@@ -174,3 +174,27 @@ test('moderador: em livros longos o par (palpite vs palavra anterior) tem chave 
   assert.equal(pairHit(b, 4, {}).hit, false);
   assert.equal(pairHit(b, 4, { '0:4': true }).hit, true);
 });
+
+// --- verificação da categoria bónus ---
+import { checkBonus, catHit, catKey } from '../src/engine.js';
+import { test as t2 } from 'node:test';
+import assert2 from 'node:assert/strict';
+
+t2('checkBonus: reconhece, pede confirmação ou recusa', () => {
+  assert2.equal(checkBonus('Um tipo de fruta', 'Maçã'), 'ok');
+  assert2.equal(checkBonus('Um tipo de fruta', 'pitaia vermelha'), 'ok');
+  assert2.equal(checkBonus('Uma profissão', 'Cabeleireira'), 'ok');
+  assert2.equal(checkBonus('Um animal do mar', 'polvos'), 'ok');
+  assert2.equal(checkBonus('Um tipo de fruta', 'ornitorrinco'), 'unknown');
+  assert2.equal(checkBonus('Um tipo de fruta', 'a'), 'bad');
+  assert2.equal(checkBonus('Um tipo de fruta', 'tipo de fruta'), 'bad');
+});
+
+t2('catHit: só pergunta ao grupo quando o jogador confirmou; "não pertence" tira o ponto do dono', () => {
+  const book = { owner: 0, pages: [{ type: 'word', by: 0, text: 'ornitorrinco', cat: 'Um animal do mar', ver: 'self' }, { type: 'draw', by: 1, drawing: { aspect: 1, strokes: [] } }, { type: 'guess', by: 0, text: 'ornitorrinco' }] };
+  assert2.equal(catHit(book, {}), true);
+  assert2.equal(catHit({ owner: 0, pages: [{ ...book.pages[0], ver: 'auto' }] }, {}), null);
+  const pts = (judge) => scoreRound({ books: [book] }, 2, { mode: 'amigavel', judge });
+  assert2.equal(pts({})[0], 1);
+  assert2.equal(pts({ [catKey(book)]: false })[0], 0);
+});

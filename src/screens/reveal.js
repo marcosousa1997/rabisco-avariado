@@ -2,7 +2,8 @@ import { S } from '../state.js';
 import { h } from '../ui.js';
 import { revealNext, nextBook, setVote, toggleJudge } from '../game.js';
 import { renderDrawing, replayDrawing } from '../draw.js';
-import { finalHit, pairHit, finalKey, pairKey } from '../engine.js';
+import { finalHit, pairHit, finalKey, pairKey, catKey } from '../engine.js';
+import { catRow } from './catcheck.js';
 import { shareBook } from '../share.js';
 import { keepAwake } from '../wake.js';
 
@@ -39,6 +40,7 @@ export function reveal(root) {
         }
       } else {
         li.append(pg.text ? h('p', { class: 'hand page-text' }, pg.text) : h('p', { class: 'empty' }, '(sem palpite)'));
+        if (pg.type === 'word') li.append(catRow(book, g.judge, true, () => toggleJudge(catKey(book), true)) || '');
         // Competitivo: o grupo decide se este palpite contou como certo
         if (g.settings.scoring === 'competitivo' && pg.type === 'guess' && i >= 2) {
           const { auto, hit } = pairHit(book, i, g.judge);

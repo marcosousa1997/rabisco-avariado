@@ -85,10 +85,10 @@ function advanceTurn() {
   g.phase = 'pass';
 }
 
-export function submitWord(text) {
+export function submitWord(text, meta = {}) {
   const g = S.game;
   const word = String(text).trim();
-  setWord(g.round, g.turn, word);
+  setWord(g.round, g.turn, word, meta);
   g.used.push(word);
   advanceTurn();
   go();

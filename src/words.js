@@ -70,18 +70,23 @@ export const WORDS = [
 ];
 
 // Categorias mais gerais (bónus): o jogador escolhe uma palavra dentro da categoria.
-// [texto no cartão, exemplo no campo de escrita]
+// [texto no cartão, exemplo no campo de escrita, palavras que o verificador reconhece (separadas por |)]
 export const BONUS_CATEGORIES = [
-  ['Um tipo de fruta', 'Ex.: manga'],
-  ['Um animal da quinta', 'Ex.: porco'],
-  ['Um desporto', 'Ex.: ténis'],
-  ['Uma profissão', 'Ex.: cabeleireira'],
-  ['Algo que há na cozinha', 'Ex.: torradeira'],
-  ['Um meio de transporte', 'Ex.: comboio'],
-  ['Um animal do mar', 'Ex.: polvo'],
-  ['Uma peça de roupa', 'Ex.: casaco'],
-  ['Um instrumento musical', 'Ex.: acordeão'],
-  ['Um monumento ou local famoso', 'Ex.: Torre de Belém'],
-  ['Um objeto que há na casa de banho', 'Ex.: escova de dentes'],
-  ['Uma personagem de conto infantil', 'Ex.: Capuchinho Vermelho']
+  ['Um tipo de fruta', 'Ex.: manga', 'maçã|pera|banana|laranja|tangerina|limão|uva|morango|cereja|melancia|melão|ananás|manga|kiwi|pêssego|ameixa|figo|romã|papaia|maracujá|framboesa|mirtilo|dióspiro|nêspera|abacate|coco|lima|pomelo|goiaba|alperce|amora|tâmara|pitaia|lichia|clementina'],
+  ['Um animal da quinta', 'Ex.: porco', 'porco|vaca|galinha|galo|cavalo|burro|ovelha|cabra|pato|ganso|peru|coelho|boi|touro|vitela|porca|cordeiro|pónei|égua|cão|gato|pinto|borrego|leitão|mula|cabrito'],
+  ['Um desporto', 'Ex.: ténis', 'futebol|ténis|basquetebol|andebol|voleibol|natação|ciclismo|atletismo|ginástica|judo|karaté|râguebi|golfe|surf|esgrima|boxe|ténis de mesa|padel|hóquei|patinagem|equitação|remo|vela|triatlo|maratona|esqui|snowboard|badminton|basebol|críquete|escalada|halterofilia|xadrez|skate|lutas|fórmula 1|ciclismo|corrida|hipismo|canoagem|mergulho|bowling'],
+  ['Uma profissão', 'Ex.: cabeleireira', 'médico|enfermeiro|professor|polícia|bombeiro|padeiro|cabeleireiro|cozinheiro|advogado|engenheiro|arquiteto|pintor|carpinteiro|eletricista|canalizador|mecânico|motorista|piloto|agricultor|pescador|jardineiro|dentista|veterinário|músico|cantor|ator|escritor|jornalista|fotógrafo|costureiro|alfaiate|açougueiro|talhante|pedreiro|cientista|astronauta|taxista|barbeiro|carteiro|secretário|contabilista|juiz|farmacêutico|empregado de mesa|cozinheira|enfermeira|professora|médica|costureira|florista|padeira'],
+  ['Algo que há na cozinha', 'Ex.: torradeira', 'fogão|frigorífico|forno|micro-ondas|torradeira|batedeira|liquidificadora|panela|frigideira|tacho|colher|garfo|faca|prato|copo|chávena|tigela|tábua de corte|ralador|escorredor|chaleira|cafeteira|máquina de lavar loiça|lava-loiça|torneira|avental|luvas de cozinha|espátula|concha|rolo da massa|abre-latas|saca-rolhas|tampa|balança|jarro|bule|cesto do pão|tabuleiro|microondas|exaustor|congelador|varinha mágica|panela de pressão|moinho|travessa'],
+  ['Um meio de transporte', 'Ex.: comboio', 'carro|autocarro|comboio|avião|barco|navio|bicicleta|mota|motociclo|camião|táxi|metro|elétrico|helicóptero|trotinete|skate|teleférico|ferry|submarino|tractor|trator|balão de ar quente|carroça|cavalo|foguetão|jipe|ambulância|lancha|veleiro|canoa|patins|carrinha|tuk-tuk|segway|funicular|barco a vela'],
+  ['Um animal do mar', 'Ex.: polvo', 'polvo|lula|peixe|tubarão|baleia|golfinho|tartaruga|caranguejo|lagosta|camarão|estrela-do-mar|medusa|cavalo-marinho|foca|leão-marinho|pinguim|raia|enguia|ouriço-do-mar|craca|sardinha|atum|bacalhau|polvo|orca|moreia|lavagante|mexilhão|ameijoa|amêijoa|berbigão|concha|cachalote|peixe-espada|robalo|dourada|solha|linguado|garoupa|lampreia|búzio|anémona|coral|lapa|percebe|manta|baiacu|peixe-palhaço|narval|morsa|cavala|cherne'],
+  ['Uma peça de roupa', 'Ex.: casaco', 'casaco|camisola|camisa|t-shirt|calças|calções|saia|vestido|fato|gravata|meias|sapatos|botas|chinelos|sandálias|chapéu|boné|gorro|cachecol|luvas|cinto|pijama|roupão|fato de banho|biquíni|colete|blusa|coletes|impermeável|capa de chuva|blazer|jeans|ténis|sweatshirt|polar|camisola de lã|collants|meia-calça|fato de treino|avental|bata|boxers|cuecas|soutien|sutiã|shorts|polo|casaco de pele|kispo|gabardine|sobretudo|samarra|xaile|lenço'],
+  ['Um instrumento musical', 'Ex.: acordeão', 'guitarra|piano|violino|violoncelo|flauta|trompete|saxofone|bateria|tambor|acordeão|harpa|clarinete|trombone|tuba|viola|contrabaixo|ukulele|cavaquinho|gaita de foles|gaita|harmónica|órgão|xilofone|pandeireta|maracas|bongo|oboé|fagote|banjo|bandolim|guitarra portuguesa|viola da terra|concertina|cornamusa|castanholas|triângulo|pandeiro|teclado|sintetizador|baixo|apito|berimbau|sanfona|realejo|bombo|ferrinhos|adufe|flauta de pã|didgeridoo'],
+  ['Um monumento ou local famoso', 'Ex.: Torre de Belém', 'torre de belém|mosteiro dos jerónimos|torre eiffel|coliseu|estátua da liberdade|big ben|muralha da china|pirâmides|taj mahal|cristo redentor|sagrada família|machu picchu|acrópole|partenon|arco do triunfo|louvre|torre de pisa|tower bridge|empire state|palácio da pena|castelo de são jorge|ponte 25 de abril|ponte luís i|torre dos clérigos|santuário de fátima|sé de braga|bom jesus|convento de cristo|palácio de queluz|castelo de guimarães|mosteiro da batalha|mosteiro de alcobaça|casa da música|oceanário|padrão dos descobrimentos|elevador de santa justa|cabo da roca|praça do comércio|ponte vasco da gama|livraria lello|palácio da bolsa|torre de londres|buckingham|kremlin|alhambra|stonehenge|opera de sydney|ópera de sydney|monte rushmore|chichen itza|petra|angkor wat|pontão|ribeira|aqueduto das águas livres|jerónimos|belém|sagres|farol|castelo|sé|palácio|arco da rua augusta|torre de belem'],
+  ['Um objeto que há na casa de banho', 'Ex.: escova de dentes', 'escova de dentes|pasta de dentes|sabonete|champô|shampoo|toalha|espelho|chuveiro|banheira|sanita|bidé|lavatório|torneira|papel higiénico|secador|escova do cabelo|pente|fio dental|gel de banho|esponja|tapete|cortina|balança|desodorizante|máquina de barbear|lâmina|tesoura|gel|cotonetes|lixo|escovilhão|cesto da roupa|toalheiro|dispensador|copo|saboneteira|sais de banho|creme|perfume|lenços|rolo de papel|cabide|chinelos|touca|banco|armário|prateleira|ducha|rodapé|autoclismo|escova da sanita|escova de unhas|pedra-pomes|cortador de unhas|pinça|limas|toalhete'],
+  ['Uma personagem de conto infantil', 'Ex.: Capuchinho Vermelho', 'capuchinho vermelho|lobo mau|cinderela|gata borralheira|branca de neve|bela adormecida|rapunzel|pinóquio|hansel|gretel|patinho feio|pequena sereia|polegarzinha|gato das botas|os três porquinhos|rei leão|aladino|peter pan|alice|bela|fera|mogli|ali babá|pedro e o lobo|soldadinho de chumbo|rainha má|bruxa|madrasta|príncipe|princesa|dragão|fada|fada madrinha|sete anões|três ursos|ricitos de ouro|sapo|pulgarcito|joão e o pé de feijão|gigante|mágico de oz|dorothy|peter|wendy|capitão gancho|soldadinho|flautista de hamelin|a pequena vendedora de fósforos|a menina dos fósforos|barba azul|patinho|gato|lobo|porquinho|porquinho prático|porquinho heitor|porquinho cícero|tom polegar|branca|cinderela|rapunzel']
 ];
+
+export function bonusList(cat) {
+  const e = BONUS_CATEGORIES.find((c) => c[0] === cat);
+  return e ? e[2].split('|') : [];
+}

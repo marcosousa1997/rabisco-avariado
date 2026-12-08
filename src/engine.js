@@ -7,7 +7,7 @@
 //  - passo s (0..K-1): em cada passo cada jogador trata de um livro diferente.
 //    Passo par = desenhar, passo ímpar = adivinhar.
 
-import { WORDS, BONUS_CATEGORIES } from './words.js';
+import { WORDS, BONUS_CATEGORIES, bonusList } from './words.js';
 
 export const P_CATEGORIA = 0.2;
 export const P_LIVRE = 0.1;
@@ -102,8 +102,41 @@ export function newRound(players, { short = false } = {}) {
 }
 
 /** Regista a palavra secreta do dono (página 0). */
-export function setWord(round, owner, text) {
-  round.books[owner].pages = [{ type: 'word', by: owner, text: String(text).trim() }];
+export function setWord(round, owner, text, meta = {}) {
+  const page = { type: 'word', by: owner, text: String(text).trim() };
+  if (meta.cat) { page.cat = meta.cat; page.ver = meta.ver || 'self'; }
+  round.books[owner].pages = [page];
+}
+
+// --- Verificação da palavra escolhida na categoria bónus ---
+// 'ok'      : reconhecida na lista da categoria
+// 'unknown' : não reconhecida; o jogador confirma e o grupo decide no fim
+// 'bad'     : vazia, demasiado curta ou repete a própria categoria
+export function checkBonus(cat, word) {
+  const w = normalize(word);
+  if (w.length < 2) return 'bad';
+  const catWords = normalize(String(cat).replace(/^(um|uma|algo que há na|algo que há no|algo que há em)\s+/i, ''));
+  if (w === catWords || /categoria/.test(w)) return 'bad';
+  const padded = ` ${w} `;
+  const alt = w.length > 4 && /a$/.test(w) ? w.slice(0, -1) + 'o' : w;
+  const paddedAlt = ` ${alt} `;
+  for (const item of bonusList(cat)) {
+    const n = normalize(item);
+    if (n === w || n === alt || padded.includes(` ${n} `) || paddedAlt.includes(` ${n} `)) return 'ok';
+  }
+  return 'unknown';
+}
+
+/** Chave da decisão "a palavra pertence mesmo à categoria?" (só quando foi confirmada pelo jogador). */
+export function catKey(book) {
+  return `${book.owner}:cat`;
+}
+
+/** Palavra de categoria por confirmar pelo grupo? Devolve null se não se aplica. */
+export function catHit(book, judge) {
+  const w = book.pages[0];
+  if (!w || !w.cat || w.ver !== 'self') return null;
+  return decide(judge, catKey(book), true);
 }
 
 /** Acrescenta uma página (desenho ou palpite) ao livro certo para este jogador/passo. */
@@ -168,7 +201,7 @@ export function scoreRound(round, n, { mode = 'amigavel', votes = {}, judge = {}
   for (const book of round.books) {
     const pages = book.pages;
     if (pages.length < 2) continue;
-    if (finalHit(book, judge).hit) pts[book.owner] += 1;
+    if (finalHit(book, judge).hit && catHit(book, judge) !== false) pts[book.owner] += 1;
     if (mode === 'competitivo') {
       for (let i = 2; i < pages.length; i++) {
         const p = pages[i];

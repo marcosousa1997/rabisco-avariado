@@ -2,7 +2,8 @@
 import { S } from '../state.js';
 import { h, icon, fmtTime, PLAYER_COLORS } from '../ui.js';
 import { api, watchRoom, ensureSession, friendly } from '../net.js';
-import { drawCard, stepType, finalHit, pairHit, finalKey, pairKey, scoreRound } from '../engine.js';
+import { drawCard, stepType, finalHit, pairHit, finalKey, pairKey, catKey, scoreRound } from '../engine.js';
+import { evaluate, statusEl, catRow } from './catcheck.js';
 import { COLORS, DrawingPad, chooseAspect, renderDrawing, replayDrawing } from '../draw.js';
 import { shareBook } from '../share.js';
 import { keepAwake } from '../wake.js';
@@ -277,7 +278,7 @@ function wordScreen(root, ctx, st0) {
   let st = st0;
   let card = st.task.card;
   if (!card) { card = drawCard(); run(() => api.setCard(ctx.code, card)); }
-  let picked = 0, extra = '', done = false;
+  let picked = 0, extra = '', done = false, confirmed = false;
   const timeEl = h('span', { class: 'time' });
   let confirm;
   const valueOf = () => { const sel = card[picked]; return sel.kind === 'word' ? sel.text : extra.trim(); };
@@ -285,9 +286,11 @@ function wordScreen(root, ctx, st0) {
     if (done) return; done = true;
     let text = valueOf();
     let sel = card[picked];
-    if (!text) { sel = card.find((o) => o.kind === 'word') || card[0]; text = sel.text; }
+    let meta = evaluate(sel, extra, confirmed).meta;
+    // fim do tempo sem uma escolha válida: usa a primeira palavra normal do cartão
+    if (!text || !evaluate(sel, extra, confirmed).can) { sel = card.find((o) => o.kind === 'word') || card[0]; text = sel.text; meta = {}; }
     for (let i = 0; i < 6; i++) {
-      try { await api.submit(ctx.code, -1, { text, kind: sel.kind }); ctx.refresh(); return; } catch { await new Promise((r) => setTimeout(r, 1500)); }
+      try { await api.submit(ctx.code, -1, { text, kind: sel.kind, ...meta }); ctx.refresh(); return; } catch { await new Promise((r) => setTimeout(r, 1500)); }
       if (ctx.st.room.phase !== 'word') return;
     }
     done = false; if (!auto) toast('Sem ligação. Tenta outra vez.');
@@ -303,6 +306,11 @@ function wordScreen(root, ctx, st0) {
     const top = root.querySelector('main')?.scrollTop ?? 0;
     const sel = card[picked];
     const needs = sel.kind !== 'word';
+    const status = h('div', { class: 'cat-slot' });
+    const refresh = () => {
+      status.replaceChildren(...[statusEl(sel, extra, confirmed, () => { confirmed = !confirmed; refresh(); })].filter(Boolean));
+      confirm.disabled = !evaluate(sel, extra, confirmed).can;
+    };
     root.replaceChildren(
       h('main', { class: 'screen scroll' },
         h('div', { class: 'topbar' }, h('span', null, `Ronda ${st.room.round} de ${st.room.settings.rounds || 1}`), h('span', { class: 'clock' }, icon('clock'), timeEl)),
@@ -311,17 +319,18 @@ function wordScreen(root, ctx, st0) {
         h('div', { class: 'card' },
           h('div', { class: 'card-head' }, h('span', { class: 'hand' }, 'O teu cartão')),
           h('div', { class: 'opts-col', role: 'radiogroup', 'aria-label': 'Opções do cartão' },
-            card.map((o, i) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(i === picked), class: 'opt' + (i === picked ? ' on' : '') + (o.kind !== 'word' ? ' bonus' : ''), onClick: () => { picked = i; extra = ''; draw(); } },
+            card.map((o, i) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(i === picked), class: 'opt' + (i === picked ? ' on' : '') + (o.kind !== 'word' ? ' bonus' : ''), onClick: () => { picked = i; extra = ''; confirmed = false; draw(); } },
               h('span', { class: 'opt-label' }, o.kind === 'word' ? o.cat : o.kind === 'cat' ? 'Bónus · categoria' : 'Bónus · palavra livre'),
               h('span', { class: 'hand opt-text' }, o.text)))),
           needs && h('div', { class: 'field' },
             h('label', { class: 'label', for: 'extra' }, sel.kind === 'cat' ? 'Qual? Escolhe uma' : 'A tua palavra'),
-            h('input', { id: 'extra', class: 'input', type: 'text', maxlength: 30, autocomplete: 'off', placeholder: sel.hint, value: extra, onInput: (e) => { extra = e.target.value; confirm.disabled = !extra.trim(); } }))),
+            h('input', { id: 'extra', class: 'input', type: 'text', maxlength: 30, autocomplete: 'off', placeholder: sel.hint, value: extra, onInput: (e) => { extra = e.target.value; confirmed = false; refresh(); } }), status)),
         h('div', { class: 'grow' }),
-        h('div', { class: 'sticky-bottom' }, (confirm = h('button', { class: 'btn', disabled: needs && !extra.trim(), onClick: () => submit(false) }, 'Escolher')))
+        h('div', { class: 'sticky-bottom' }, (confirm = h('button', { class: 'btn', disabled: !evaluate(sel, extra, confirmed).can, onClick: () => submit(false) }, 'Escolher')))
       )
     );
     root.querySelector('main').scrollTop = top;
+    refresh();
     if (needs) root.querySelector('#extra')?.focus();
   };
   draw();
@@ -437,7 +446,7 @@ function buildBooks(st) {
   for (const e of st.entries || []) {
     const b = books[e.book]; if (!b) continue;
     const by = seatOf.get(e.author) ?? e.book;
-    if (e.step === -1) b.pages.push({ type: 'word', by, text: e.payload.text || '', auto: e.auto });
+    if (e.step === -1) b.pages.push({ type: 'word', by, text: e.payload.text || '', auto: e.auto, ...(e.payload.cat ? { cat: e.payload.cat, ver: e.payload.ver || 'self' } : {}) });
     else if (e.step % 2 === 0) b.pages.push({ type: 'draw', by, step: e.step, drawing: e.payload.strokes ? e.payload : { aspect: 1, strokes: [] }, auto: e.auto });
     else b.pages.push({ type: 'guess', by, step: e.step, text: e.payload.text || '', auto: e.auto });
   }
@@ -482,6 +491,7 @@ function revealScreen(root, ctx, st0) {
         }
       } else {
         li.append(pg.text ? h('p', { class: 'hand page-text' }, pg.text) : h('p', { class: 'empty' }, '(sem palpite)'));
+        if (pg.type === 'word') li.append(catRow(book, judge, isHost, (v) => run(() => api.mark(ctx.code, catKey(book), v)).then(() => ctx.refresh())) || '');
         if (mode === 'competitivo' && pg.type === 'guess' && i >= 2) {
           const { auto, hit } = pairHit(book, i, judge);
           const key = pairKey(book, i);

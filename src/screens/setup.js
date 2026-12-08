@@ -43,7 +43,7 @@ export function setup(root) {
     );
 
     const bottomMsg = h('p', { class: 'note', id: 'setup-msg', role: 'status' });
-    const startBtn = h('button', { class: 'btn', id: 'setup-start', onClick: () => { if (!ok) return; persist(); startGame(cfg); } }, 'Começar');
+    const startBtn = h('button', { class: 'btn', id: 'setup-start', onClick: () => { const f = cleanNames(cfg.names); const l = f.map((x) => x.toLowerCase()); if (f.length < 2 || new Set(l).size !== l.length) return; persist(); startGame(cfg); } }, 'Começar');
     function updateBottom() {
       const f = cleanNames(cfg.names);
       const l = f.map((x) => x.toLowerCase());

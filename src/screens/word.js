@@ -1,19 +1,28 @@
 import { S, persist } from '../state.js';
 import { h } from '../ui.js';
 import { submitWord } from '../game.js';
+import { evaluate, statusEl } from './catcheck.js';
 
 export function word(root) {
   const g = S.game;
   const card = g.card;
   let picked = 0;
   let extra = '';
+  let confirmed = false;
 
   const draw = () => {
     const top = root.querySelector('main')?.scrollTop ?? 0;
     const sel = card[picked];
     const needs = sel.kind !== 'word';
     const text = needs ? extra.trim() : sel.text;
-    const can = text.length > 0;
+    const ev = evaluate(sel, extra, confirmed);
+    const can = ev.can;
+    const status = h('div', { class: 'cat-slot' });
+    const refresh = () => {
+      const e2 = evaluate(sel, extra, confirmed);
+      status.replaceChildren(...[statusEl(sel, extra, confirmed, () => { confirmed = !confirmed; refresh(); })].filter(Boolean));
+      confirm.disabled = !e2.can;
+    };
 
     root.replaceChildren(
       h('main', { class: 'screen scroll' },
@@ -28,7 +37,7 @@ export function word(root) {
               return h('button', {
                 type: 'button', role: 'radio', 'aria-checked': String(i === picked),
                 class: 'opt' + (i === picked ? ' on' : '') + (bonus ? ' bonus' : ''),
-                onClick: () => { picked = i; extra = ''; draw(); }
+                onClick: () => { picked = i; extra = ''; confirmed = false; draw(); }
               },
                 h('span', { class: 'opt-label' }, o.kind === 'word' ? o.cat : o.kind === 'cat' ? 'Bónus · categoria' : 'Bónus · palavra livre'),
                 h('span', { class: 'hand opt-text' }, o.text)
@@ -38,14 +47,16 @@ export function word(root) {
           needs && h('div', { class: 'field' },
             h('label', { class: 'label', for: 'extra' }, sel.kind === 'cat' ? 'Qual? Escolhe uma' : 'A tua palavra'),
             h('input', { id: 'extra', class: 'input', type: 'text', maxlength: 30, autocomplete: 'off', placeholder: sel.hint,
-              value: extra, onInput: (e) => { extra = e.target.value; const ok = extra.trim().length > 0; confirm.disabled = !ok; } })
+              value: extra, onInput: (e) => { extra = e.target.value; confirmed = false; refresh(); } }),
+            status
           )
         ),
         h('div', { class: 'grow' }),
-        h('div', { class: 'sticky-bottom' }, (confirm = h('button', { class: 'btn', disabled: !can, onClick: () => submitWord(text) }, 'Escolher')))
+        h('div', { class: 'sticky-bottom' }, (confirm = h('button', { class: 'btn', disabled: !can, onClick: () => submitWord(text, evaluate(sel, extra, confirmed).meta) }, 'Escolher')))
       )
     );
     root.querySelector('main').scrollTop = top;
+    refresh();
     if (needs) root.querySelector('#extra')?.focus();
   };
   let confirm;
