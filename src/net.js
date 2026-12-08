@@ -56,6 +56,7 @@ export const api = {
   mark: (code, key, val) => rpc('rb_mark', { p_code: code, p_key: key, p_val: val }),
   next: (code) => rpc('rb_next', { p_code: code }),
   reset: (code) => rpc('rb_reset', { p_code: code }),
+  saveScores: (code, round, pts) => rpc('rb_save_scores', { p_code: code, p_round: round, p_pts: pts }),
   takeHost: (code) => rpc('rb_take_host', { p_code: code }),
   state: (code) => rpc('rb_state', { p_code: code })
 };

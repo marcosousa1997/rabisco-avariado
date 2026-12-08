@@ -365,3 +365,27 @@ end $$;
 
 revoke execute on function public.rb_set_settings(text, jsonb), public.rb_take_host(text) from anon, public;
 grant execute on function public.rb_set_settings(text, jsonb), public.rb_take_host(text) to authenticated;
+alter table public.rb_rooms add column if not exists scores jsonb not null default '{}';
+
+create or replace function public.rb_save_scores(p_code text, p_round int, p_pts jsonb) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  update public.rb_rooms set scores = scores || jsonb_build_object(p_round::text, p_pts)
+   where code = p_code and host = public.rb_uid() and phase in ('reveal', 'end');
+  perform public.rb_touch(p_code);
+end $$;
+revoke execute on function public.rb_save_scores(text, int, jsonb) from anon, public;
+grant execute on function public.rb_save_scores(text, int, jsonb) to authenticated;
+
+do $$
+declare d text;
+begin
+  d := pg_get_functiondef('public.rb_state(text)'::regprocedure);
+  d := replace(d, '''marks'', r.marks,', '''marks'', r.marks, ''scores'', r.scores,');
+  if d not like '%''scores'', r.scores%' then raise exception 'rb_state não foi alterada'; end if;
+  execute d;
+  d := pg_get_functiondef('public.rb_reset(text)'::regprocedure);
+  d := replace(d, 'deadline = null, marks = ''{}'' where', 'deadline = null, marks = ''{}'', scores = ''{}'' where');
+  if d not like '%scores = ''{}''%' then raise exception 'rb_reset não foi alterada'; end if;
+  execute d;
+end $$;

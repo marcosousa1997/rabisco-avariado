@@ -529,7 +529,7 @@ function revealScreen(root, ctx, st0) {
       h('h1', { class: 'title sm' }, `A palavra de ${owner}`), list, footer));
     requestAnimationFrame(() => list.querySelector('.latest')?.scrollIntoView({ block: 'nearest' }));
   };
-  const sigOf = (s) => JSON.stringify([s.room.reveal_book, s.room.marks, s.room.host, s.players.map((p) => [p.uid, p.away]), (s.entries || []).length]);
+  const sigOf = (s) => JSON.stringify([s.room.reveal_book, s.room.marks, s.room.scores, s.room.host, s.players.map((p) => [p.uid, p.away]), (s.entries || []).length]);
   sig = sigOf(st); draw();
   return { update(s) { st = s; const n = sigOf(s); if (n !== sig) { sig = n; draw(); } }, destroy() { cancels.forEach((f) => f()); } };
 }
@@ -539,14 +539,27 @@ function roundPoints(st, books) {
   return scoreRound({ books }, st.room.n, { mode: 'competitivo', judge: st.room.marks || {} });
 }
 
+let savingRound = null;
+function totalsFrom(scores, n) {
+  const tot = new Array(n).fill(0);
+  for (const pts of Object.values(scores || {})) pts.forEach((v, i) => { if (i < n) tot[i] += v || 0; });
+  return tot;
+}
+
 function scoresView(root, ctx, st, books) {
   const r = st.room, names = ctx.names(), isHost = ctx.host;
   const pts = roundPoints(st, books);
-  if (pts) { O.totals[r.round] = pts; save(); }
-  const totals = names.map((_, i) => Object.values(O.totals).reduce((a, p) => a + (p[i] || 0), 0));
+  const saved = r.scores || {};
+  // O anfitrião guarda os pontos desta ronda no servidor; os outros leem de lá.
+  if (pts && isHost && JSON.stringify(saved[r.round]) !== JSON.stringify(pts) && savingRound !== r.round + ':' + JSON.stringify(pts)) {
+    savingRound = r.round + ':' + JSON.stringify(pts);
+    run(() => api.saveScores(ctx.code, r.round, pts)).then(() => ctx.refresh());
+  }
+  const totals = totalsFrom(pts ? { ...saved, [r.round]: pts } : saved, names.length);
   const last = r.round >= (r.settings.rounds || 1);
-  const on = !!pts;
-  const order = names.map((name, i) => ({ name, i, total: totals[i], pts: pts?.[i] ?? 0 })).sort((a, b) => b.total - a.total || a.i - b.i);
+  const on = r.settings.scoring === 'competitivo';
+  const roundPts = pts || saved[r.round] || [];
+  const order = names.map((name, i) => ({ name, i, total: totals[i], pts: roundPts[i] ?? 0 })).sort((a, b) => b.total - a.total || a.i - b.i);
   const top = order[0]?.total ?? 0;
   root.replaceChildren(h('main', { class: 'screen scroll' },
     h('div', { class: 'topbar' }, h('span', null, last ? 'Fim do jogo' : `Fim da ronda ${r.round} de ${r.settings.rounds}`)),
@@ -567,7 +580,7 @@ function endScreen(root, ctx, st0) {
   let st = st0;
   const draw = () => {
     const names = ctx.names();
-    const totals = names.map((_, i) => Object.values(O.totals).reduce((a, p) => a + (p[i] || 0), 0));
+    const totals = totalsFrom(st.room.scores, names.length);
     const on = st.room.settings.scoring === 'competitivo';
     const order = names.map((name, i) => ({ name, i, total: totals[i] })).sort((a, b) => b.total - a.total || a.i - b.i);
     const top = order[0]?.total ?? 0;
@@ -579,10 +592,10 @@ function endScreen(root, ctx, st0) {
         h('span', { class: 'rname' }, p.name), h('span', { class: 'rtotal' }, p.total)))),
       h('div', { class: 'grow' }),
       h('div', { class: 'sticky-bottom' },
-        ctx.host && h('button', { class: 'btn', onClick: () => { O.totals = {}; save(); run(() => api.reset(ctx.code)).then(() => ctx.refresh()); } }, 'Jogar outra vez com os mesmos'),
+        ctx.host && h('button', { class: 'btn', onClick: () => { run(() => api.reset(ctx.code)).then(() => ctx.refresh()); } }, 'Jogar outra vez com os mesmos'),
         !ctx.host && h('p', { class: 'note' }, 'O anfitrião pode começar nova partida.'),
         h('button', { class: 'btn btn-ghost', onClick: () => leaveToMenu() }, 'Sair para o início'))));
   };
   draw();
-  return { update(s) { st = s; } };
+  return { update(s) { st = s; draw(); } };
 }
