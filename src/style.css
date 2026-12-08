@@ -191,8 +191,8 @@ button { cursor: pointer; }
    ===================================================================== */
 :root { --coral: #FF6B5A; --mint: #3CCB9B; --pink: #FF8FA3; --dots: #E9D9AE; }
 #app { background-color: var(--paper); background-image: radial-gradient(var(--dots) 1.6px, transparent 1.6px); background-size: 22px 22px; }
-#app::before { content: ''; position: absolute; left: 0; right: 0; top: env(safe-area-inset-top, 0px); height: 50px; z-index: 60; pointer-events: none;
-  background: url('./assets/rings.svg') repeat-x center top / 34px 50px; filter: drop-shadow(0 2px 0 rgba(30, 27, 46, .12)); }
+#app::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: calc(env(safe-area-inset-top, 0px) + 50px); z-index: 60; pointer-events: none;
+  background: url('./assets/rings.svg') repeat-x center bottom / 34px 50px, linear-gradient(#E9DFC6, #E9DFC6) top / 100% calc(100% - 26px) no-repeat; }
 #app:has(.screen.full)::before { display: none; }
 .screen { padding-top: calc(env(safe-area-inset-top, 0px) + 52px); }
 .home { padding-top: calc(env(safe-area-inset-top, 0px) + 56px); }
