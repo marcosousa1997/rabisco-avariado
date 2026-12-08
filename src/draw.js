@@ -73,12 +73,13 @@ export function renderDrawing(canvas, drawing, cssW, limit = Infinity) {
 }
 
 /** Reprodução animada. Devolve uma função que a cancela. */
-export function replayDrawing(canvas, drawing, cssW, { duration = 2200, onDone } = {}) {
+export function replayDrawing(canvas, drawing, cssW, { onDone } = {}) {
   const total = pointCount(drawing);
   let raf = 0;
   let cancelled = false;
   const t0 = performance.now();
-  const dur = Math.min(duration, 600 + total * 4);
+  // Duração mínima de 1,6 s para se ver sempre a animação, mesmo em desenhos rápidos; máximo 4,5 s.
+  const dur = Math.max(1600, Math.min(4500, 1200 + total * 6));
   const frame = (now) => {
     if (cancelled) return;
     const k = Math.min(1, (now - t0) / dur);
