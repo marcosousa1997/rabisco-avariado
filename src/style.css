@@ -191,10 +191,10 @@ button { cursor: pointer; }
    ===================================================================== */
 :root { --coral: #FF6B5A; --mint: #3CCB9B; --pink: #FF8FA3; --dots: #E9D9AE; }
 #app { background-color: var(--paper); background-image: radial-gradient(var(--dots) 1.6px, transparent 1.6px); background-size: 22px 22px; perspective: 2200px; perspective-origin: 50% 0; }
-#app::before { content: ''; position: absolute; left: 0; right: 0; top: env(safe-area-inset-top, 0px); height: 44px; z-index: 60; pointer-events: none;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='44' viewBox='0 0 30 44'%3E%3Crect x='9' y='4' width='12' height='36' rx='6' fill='%23C9CDD6' stroke='%231E1B2E' stroke-width='3'/%3E%3Crect x='12' y='9' width='3' height='20' rx='1.5' fill='%23fff' opacity='.7'/%3E%3C/svg%3E") repeat-x center top / 30px 44px; }
+#app::before { content: ''; position: absolute; left: 0; right: 0; top: env(safe-area-inset-top, 0px); height: 50px; z-index: 60; pointer-events: none;
+  background: url('./assets/rings.svg') repeat-x center top / 34px 50px; filter: drop-shadow(0 2px 0 rgba(30, 27, 46, .12)); }
 #app:has(.screen.full)::before { display: none; }
-.screen { padding-top: calc(env(safe-area-inset-top, 0px) + 46px); }
+.screen { padding-top: calc(env(safe-area-inset-top, 0px) + 52px); }
 .home { padding-top: calc(env(safe-area-inset-top, 0px) + 56px); }
 .screen.task.full { padding-top: env(safe-area-inset-top, 0px); }
 
@@ -311,14 +311,27 @@ button { cursor: pointer; }
 @keyframes confetti-fall { to { transform: translate3d(var(--x), 105vh, 0) rotate(var(--rot)); } }
 
 /* folha do caderno a virar */
-.flip-sheet { position: absolute; inset: 0; z-index: 55; pointer-events: none; transform-origin: 50% 0; backface-visibility: hidden; -webkit-backface-visibility: hidden;
-  background-color: var(--paper); background-image: radial-gradient(var(--dots) 1.6px, transparent 1.6px); background-size: 22px 22px;
-  box-shadow: 0 34px 44px rgba(30, 27, 46, .28); animation: sheet-flip .72s cubic-bezier(.55, .05, .75, .25) forwards; }
-@keyframes sheet-flip { from { transform: rotateX(0); } to { transform: rotateX(104deg); } }
+.flip-sheet { position: absolute; inset: 0; z-index: 55; pointer-events: none; transform-origin: 50% 30px; transform-style: preserve-3d;
+  animation: sheet-flip .9s cubic-bezier(.42, 0, .3, 1) forwards; will-change: transform; }
+.flip-face { position: absolute; inset: 0; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  background-color: var(--paper); background-image: radial-gradient(var(--dots) 1.6px, transparent 1.6px); background-size: 22px 22px; }
+.flip-front > main { height: 100%; }
+.flip-front::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(30, 27, 46, 0), rgba(30, 27, 46, .28)); opacity: 0; animation: face-dim .9s ease-in forwards; }
+.flip-back { transform: rotateX(180deg); background-color: #F3E7C6; background-image: radial-gradient(#E2D3AC 1.6px, transparent 1.6px);
+  box-shadow: inset 0 -40px 60px rgba(30, 27, 46, .18); }
+.flip-shade { position: absolute; inset: 0; z-index: 54; pointer-events: none;
+  background: linear-gradient(to bottom, rgba(30, 27, 46, .35), rgba(30, 27, 46, .08) 55%, transparent 80%); opacity: 0; animation: shade .9s ease-out forwards; }
+@keyframes sheet-flip {
+  0% { transform: rotateX(0); }
+  14% { transform: rotateX(9deg) translateZ(6px); }
+  100% { transform: rotateX(178deg); }
+}
+@keyframes face-dim { 0% { opacity: 0; } 45% { opacity: 1; } 100% { opacity: 1; } }
+@keyframes shade { 0% { opacity: 0; } 25% { opacity: .9; } 60% { opacity: .45; } 100% { opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
   .home-pencil, .wait-pencil, .code-tiles.anim .code-tile, .pod-step, .crown, .result, .page.latest { animation: none !important; }
-  .flip-sheet, .confetti { display: none; }
+  .flip-sheet, .flip-shade, .confetti { display: none; }
 }
 .screen.pass { padding-top: calc(env(safe-area-inset-top, 0px) + 60px); }
 .rpts:empty { display: none; }

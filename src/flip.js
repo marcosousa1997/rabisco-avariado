@@ -1,4 +1,5 @@
-// Transição "caderno de argolas": a folha antiga levanta-se, passa por cima das argolas e revela a seguinte.
+// Transição "caderno de argolas": a folha antiga levanta-se (a base vem na nossa direção),
+// passa por cima das argolas mostrando o verso e revela a página seguinte, com sombra a passar por cima dela.
 export function flipTo(root, swap) {
   const old = root.querySelector(':scope > main');
   const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -10,12 +11,20 @@ export function flipTo(root, swap) {
   clone.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'));
   clone.setAttribute('aria-hidden', 'true');
   clone.querySelectorAll('button, input').forEach((n) => { n.tabIndex = -1; });
-  const sheet = document.createElement('div');
-  sheet.className = 'flip-sheet';
-  sheet.append(clone);
+  clone.scrollTop = old.scrollTop;
+
+  const mk = (cls) => { const d = document.createElement('div'); d.className = cls; return d; };
+  const shade = mk('flip-shade');
+  const sheet = mk('flip-sheet');
+  const front = mk('flip-face flip-front');
+  const back = mk('flip-face flip-back');
+  front.append(clone);
+  sheet.append(front, back);
+
   const res = swap();
-  root.append(sheet);
-  sheet.addEventListener('animationend', () => sheet.remove(), { once: true });
-  setTimeout(() => sheet.remove(), 1200);
+  root.append(shade, sheet);
+  const done = () => { sheet.remove(); shade.remove(); };
+  sheet.addEventListener('animationend', (e) => { if (e.target === sheet) done(); });
+  setTimeout(done, 1400);
   return res;
 }
