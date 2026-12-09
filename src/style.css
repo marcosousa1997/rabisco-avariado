@@ -600,3 +600,7 @@ button { cursor: pointer; }
 .vc-to.none { background: transparent; color: #E8E4F5; border: 2.5px dashed #8A84A8; font-weight: 700; }
 .vc-arrow svg { width: 38px; height: 16px; display: block; }
 .vstamp.anim .vs-chain { animation: fade-in .4s ease .8s both; }
+/* veredito: palavras inteiras (quebram linha se for preciso) e espaço para o carimbo inclinado */
+.vstamp { gap: 14px; padding-bottom: 6px; }
+.vs-chain { gap: 8px; }
+.vs-chain em { max-width: 46%; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; text-align: center; line-height: 1.15; padding: 5px 12px; border-radius: 16px; }
