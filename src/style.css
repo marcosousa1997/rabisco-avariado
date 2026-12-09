@@ -345,7 +345,7 @@ button { cursor: pointer; }
 /* --- início: logo que se escreve --- */
 .logo .hl::after { content: none; }
 .logo .hl { padding-bottom: 6px; }
-.logo-ul { position: absolute; left: -4px; right: -4px; bottom: -12px; width: calc(100% + 8px); height: 14px; }
+.logo-ul { position: absolute; left: -4px; right: -4px; bottom: -18px; width: calc(100% + 8px); height: 22px; overflow: visible; }
 .logo .lt { display: inline-block; animation: wobble 5.5s ease-in-out infinite; animation-delay: calc(var(--i) * 0.37s + 2s); }
 @keyframes wobble { 0%, 86%, 100% { transform: none; } 89% { transform: translateY(-5px) rotate(-8deg); } 92% { transform: translateY(2px) rotate(6deg); color: var(--coral); } 95% { transform: none; } }
 .logo.intro > span:first-child { display: inline-block; animation: logo-in .6s cubic-bezier(.3, 1.5, .5, 1) both; }

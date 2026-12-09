@@ -2,7 +2,7 @@ import { S, persist } from '../state.js';
 import { h, icon, PENCIL_SVG } from '../ui.js';
 import { soundOn, setSound } from '../sfx.js';
 
-const UNDERLINE = '<svg class="logo-ul" aria-hidden="true" viewBox="0 0 240 16" preserveAspectRatio="none"><path d="M4 10 q12 -12 24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0" fill="none" stroke="#FFD447" stroke-width="6" stroke-linecap="round"/></svg>';
+const UNDERLINE = '<svg class="logo-ul" aria-hidden="true" viewBox="0 0 240 24" overflow="visible" preserveAspectRatio="none"><path d="M8 12 q12 -10 24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0" fill="none" stroke="#FFD447" stroke-width="6" stroke-linecap="round"/></svg>';
 let introDone = false;
 import { resumeGame, abandonGame } from '../game.js';
 
