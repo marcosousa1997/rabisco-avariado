@@ -192,7 +192,14 @@ button { cursor: pointer; }
 :root { --coral: #FF6B5A; --mint: #3CCB9B; --pink: #FF8FA3; --dots: #E9D9AE; }
 #app { background-color: var(--paper); background-image: radial-gradient(var(--dots) 1.6px, transparent 1.6px); background-size: 22px 22px; }
 #app::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: calc(env(safe-area-inset-top, 0px) + 50px); z-index: 60; pointer-events: none;
-  background: url('./assets/rings.svg') repeat-x center bottom / 34px 50px, linear-gradient(#E9DFC6, #E9DFC6) top / 100% calc(100% - 26px) no-repeat; }
+  background: url('./assets/rings-metal.svg') repeat-x center bottom / 34px 50px, linear-gradient(#E9DFC6, #E9DFC6) top / 100% calc(100% - 26px) no-repeat; }
+/* a faixa de papel por onde entram as argolas fica ABAIXO da folha que vira: muda de cor com a folha, sem saltos */
+#app { --pc: #FFF6E0; }
+#app:has(> main.screen.pass) { --pc: #2B50D6; }
+#app:has(> main.screen.reveal) { --pc: #2A2640; }
+#app::after { content: ''; position: absolute; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + 24px); height: 26px; z-index: 50; pointer-events: none;
+  background: linear-gradient(#1E1B2E 0 3px, rgba(30, 27, 46, .08) 3px 6px, transparent 6px), var(--pc); }
+#app:has(.screen.full)::after { display: none; }
 #app:has(.screen.full)::before { display: none; }
 .screen { padding-top: calc(env(safe-area-inset-top, 0px) + 52px); }
 .home { padding-top: calc(env(safe-area-inset-top, 0px) + 56px); }
@@ -334,7 +341,6 @@ button { cursor: pointer; }
 .wait-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 10px; }
 .wait-pencil svg { width: 78px; height: 101px; display: block; }
 .wait-body .stack { align-self: stretch; }
-#app:has(> main.screen.pass)::before { background-image: url('./assets/rings-blue.svg'), linear-gradient(#E9DFC6, #E9DFC6); }
 
 /* =====================================================================
    v3: propostas "uau"
@@ -450,7 +456,6 @@ button { cursor: pointer; }
 
 /* --- revelação teatral --- */
 .screen.reveal { background-color: #2A2640; background-image: radial-gradient(rgba(255, 255, 255, .07) 1.6px, transparent 1.6px); background-size: 22px 22px; color: #fff; }
-#app:has(> main.screen.reveal)::before { background-image: url('./assets/rings-ink.svg'), linear-gradient(#E9DFC6, #E9DFC6); }
 .screen.reveal .title { color: #fff; }
 .screen.reveal .topbar > span:first-child { color: var(--ink); }
 .screen.reveal .topbar > span:last-child { color: #CFCAE3; }
@@ -538,10 +543,6 @@ button { cursor: pointer; }
 }
 .pages.stage .page.latest:not(.anim) { animation: none; }
 
-/* durante a viragem, a tira das argolas mantém a cor da folha antiga */
-#app[data-ring-from="paper"][data-ring-from]::before { background-image: url('./assets/rings.svg'), linear-gradient(#E9DFC6, #E9DFC6) !important; }
-#app[data-ring-from="blue"][data-ring-from]::before { background-image: url('./assets/rings-blue.svg'), linear-gradient(#E9DFC6, #E9DFC6) !important; }
-#app[data-ring-from="ink"][data-ring-from]::before { background-image: url('./assets/rings-ink.svg'), linear-gradient(#E9DFC6, #E9DFC6) !important; }
 
 /* verso da folha com a cor da frente (em vez de papel creme sobre ecrã azul/escuro) */
 .flip-layer[data-src="pass"] .flip-rear { background-color: #2345BF; background-image: radial-gradient(rgba(255,255,255,.12) 1.6px, transparent 1.6px); }
