@@ -604,3 +604,6 @@ button { cursor: pointer; }
 .vstamp { gap: 14px; padding-bottom: 6px; }
 .vs-chain { gap: 8px; }
 .vs-chain em { max-width: 46%; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; text-align: center; line-height: 1.15; padding: 5px 12px; border-radius: 16px; }
+/* fim do jogo: primeiro os prémios, depois a classificação */
+.standings.wait { display: none; }
+.standings { display: flex; flex-direction: column; gap: 10px; animation: fade-in .5s ease both; }

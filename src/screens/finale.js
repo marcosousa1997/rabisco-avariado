@@ -84,18 +84,34 @@ export function finaleScreen(root, { people, totals, stats, who, buttons, note }
   const colorOf = (i) => who(i).bg;
   const pod = on && top > 0 && order.length > 1 ? podium(order, colorOf, who) : null;
   const aw = awardsBlock(stats, who);
+  const nAw = aw ? aw.querySelectorAll('.award').length : 0;
+  const staged = !!aw && !reduce();             // prémios primeiro; a classificação só entra depois deles
+  const rank = on && h('ol', { class: 'ranking' }, order.map((p) => h('li', { class: 'rank' + (p.total === top && top > 0 ? ' lead' : '') },
+    h('span', { class: 'pos' }, 1 + order.filter((q) => q.total > p.total).length), avatar(p.face, p.bg, 36),
+    h('span', { class: 'rname' }, p.name), h('span', { class: 'rtotal' }, p.total))));
+  const standings = (pod || rank) ? h('section', { class: 'standings' + (staged ? ' wait' : ''), 'aria-label': 'Classificação final' },
+    aw && h('h2', { class: 'aw-title' }, 'Classificação final'),
+    on && top === 0 && h('p', { class: 'zero-note hand' }, 'Ninguém pontuou. Ganhou o caderno!'),
+    pod, rank) : null;
   root.replaceChildren(h('main', { class: 'screen scroll finale' },
     h('div', { class: 'topbar' }, h('span', null, 'Fim do jogo')),
     h('h1', { class: 'title' }, 'Fim de jogo!'),
-    pod,
-    on && top === 0 && h('p', { class: 'zero-note hand' }, 'Ninguém pontuou. Ganhou o caderno!'),
     aw,
-    on && h('ol', { class: 'ranking' }, order.map((p) => h('li', { class: 'rank' + (p.total === top && top > 0 ? ' lead' : '') },
-      h('span', { class: 'pos' }, 1 + order.filter((q) => q.total > p.total).length), avatar(p.face, p.bg, 36),
-      h('span', { class: 'rname' }, p.name), h('span', { class: 'rtotal' }, p.total)))),
+    standings,
     !on && !aw && h('p', { class: 'lead' }, 'Os melhores livros ficam na memória.'),
     h('div', { class: 'grow' }),
     h('div', { class: 'sticky-bottom' }, note && h('p', { class: 'note' }, note), buttons)));
-  if (pod || (aw && !(on && top === 0))) setTimeout(() => confetti(root), aw ? 1200 + (aw.querySelectorAll('.award').length) * 900 : 900);
-  if (pod && !aw) play('hit');
+  const celebrate = () => { if (pod || (on && top > 0)) { confetti(root); play(pod ? 'hit' : 'stamp'); } };
+  if (staged && standings) {
+    setTimeout(() => {
+      if (!standings.isConnected) return;
+      standings.classList.remove('wait');
+      play('drum');
+      standings.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      setTimeout(celebrate, 900);
+    }, 1200 + nAw * 900 + 500);
+  } else if (pod || (aw && !(on && top === 0))) {
+    setTimeout(() => confetti(root), aw ? 1200 + nAw * 900 : 900);
+    if (pod && !aw) play('hit');
+  }
 }
