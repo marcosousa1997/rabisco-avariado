@@ -65,6 +65,7 @@ export function reveal(root) {
     )
   );
   list.scrollTo?.({ top: list.scrollHeight });
-  requestAnimationFrame(() => list.querySelector('.latest')?.scrollIntoView({ block: 'nearest' }));
+  const toLatest = () => list.querySelector('.latest')?.scrollIntoView({ block: 'end' });
+  requestAnimationFrame(toLatest); setTimeout(toLatest, 400); setTimeout(toLatest, 1200);
   return () => cancels.forEach((f) => f());
 }

@@ -71,7 +71,11 @@ export function verdictStamp({ hit, overridden, from, to, animKey, root }) {
   const fresh = firstTime(`${animKey}:verdict`);
   const el = h('div', { class: 'vstamp ' + (hit ? 'hit' : 'miss') + (fresh ? ' anim' : '') },
     h('span', { class: 'vs-word hand' }, hit ? 'CERTO!' : 'AVARIOU!'),
-    h('p', { class: 'vs-sub' }, hit ? (overridden ? 'O grupo aceitou: chegou à palavra!' : 'A palavra chegou inteira ao fim.') : `De “${from}” para “${to || '…'}”.`));
+    hit
+      ? h('p', { class: 'vs-sub' }, overridden ? 'O grupo aceitou: chegou à palavra!' : 'A palavra chegou inteira ao fim.')
+      : h('div', { class: 'vs-chain', 'aria-label': `De ${from} para ${to || 'nada'}` },
+          h('em', { class: 'vc-from' }, from), h('span', { class: 'vc-arrow', html: BREAK_SVG, 'aria-hidden': 'true' }),
+          h('em', { class: 'vc-to' + (to ? '' : ' none') }, to || 'nada')));
   if (fresh) {
     setTimeout(() => {
       play('stamp'); buzz(40);

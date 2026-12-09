@@ -518,7 +518,8 @@ function revealScreen(root, ctx, st0) {
     root.replaceChildren(h('main', { class: 'screen reveal' },
       h('div', { class: 'topbar' }, h('span', null, `Livro ${bi + 1} de ${n}`), h('span', null, `Ronda ${r.round} de ${r.settings.rounds || 1}`)),
       h('h1', { class: 'title sm' }, `O livro de ${owner}`), list, footer));
-    requestAnimationFrame(() => list.querySelector('.latest')?.scrollIntoView({ block: 'nearest' }));
+    const toLatest = () => list.querySelector('.latest')?.scrollIntoView({ block: 'end' });
+  requestAnimationFrame(toLatest); setTimeout(toLatest, 400); setTimeout(toLatest, 1200);
   };
   const sigOf = (s) => JSON.stringify([s.room.reveal_book, s.room.marks, s.room.scores, s.room.reactions, s.room.host, s.players.map((p) => [p.uid, p.away]), (s.entries || []).length]);
   sig = sigOf(st); draw();
