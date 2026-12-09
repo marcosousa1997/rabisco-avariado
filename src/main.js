@@ -52,6 +52,8 @@ loadState();
     O.code = null;
     S.view = 'online';
     history.replaceState(null, '', location.pathname);
+  } else if (O.code) {
+    S.view = 'online'; // estava numa sala: ao reabrir a app volta logo para lá
   }
 }
 render();

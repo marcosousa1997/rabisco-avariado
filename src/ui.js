@@ -58,7 +58,10 @@ export function codeTiles(code, animate) {
 const CROWN = '<svg class="crown" aria-hidden="true" width="40" height="28" viewBox="0 0 40 28"><path d="M4 24L2 6l10 8L20 2l8 12 10-8-2 18Z" fill="#FFD447" stroke="#1E1B2E" stroke-width="3" stroke-linejoin="round"/></svg>';
 // order: [{name, i, total}] já ordenado; colorOf(i) devolve a cor do jogador
 export function podium(order, colorOf) {
-  const slots = [[order[1], 2], [order[0], 1], [order[2], 3]].filter(([p]) => p);
+  // empates partilham o lugar; se estão todos empatados não há pódio
+  if (order.every((p) => p.total === order[0].total)) return null;
+  const place = (p) => 1 + order.filter((q) => q.total > p.total).length;
+  const slots = [[order[1], 2], [order[0], 1], [order[2], 3]].filter(([p]) => p).map(([p]) => [p, Math.min(3, place(p))]);
   return h('div', { class: 'podium' }, slots.map(([p, place]) =>
     h('div', { class: 'pod pod-' + place },
       place === 1 && h('span', { html: CROWN }),

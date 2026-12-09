@@ -334,3 +334,4 @@ button { cursor: pointer; }
 .wait-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 10px; }
 .wait-pencil svg { width: 78px; height: 101px; display: block; }
 .wait-body .stack { align-self: stretch; }
+#app:has(> main.screen.pass)::before { background-image: url('./assets/rings-blue.svg'), linear-gradient(#E9DFC6, #E9DFC6); }

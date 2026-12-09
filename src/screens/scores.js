@@ -17,7 +17,7 @@ export function scores(root) {
       on
         ? h('ol', { class: 'ranking' },
             order.map((p, pos) => h('li', { class: 'rank' + (p.total === top && top > 0 ? ' lead' : '') },
-              h('span', { class: 'pos' }, pos + 1),
+              h('span', { class: 'pos' }, 1 + order.filter((q) => q.total > p.total).length),
               h('span', { class: 'dot', style: { background: PLAYER_COLORS[p.i % PLAYER_COLORS.length] } }, p.name[0].toUpperCase()),
               h('span', { class: 'rname' }, p.name),
               h('span', { class: 'rpts' }, p.pts ? `+${p.pts}` : ''),

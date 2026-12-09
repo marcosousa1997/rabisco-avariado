@@ -571,7 +571,7 @@ function scoresView(root, ctx, st, books) {
     h('div', { class: 'topbar' }, h('span', null, last ? 'Fim do jogo' : `Fim da ronda ${r.round} de ${r.settings.rounds}`)),
     h('h1', { class: 'title' }, on ? (last ? 'Pontos finais' : 'Pontos') : 'Boa jogada!'),
     on ? h('ol', { class: 'ranking' }, order.map((p, pos) => h('li', { class: 'rank' + (p.total === top && top > 0 ? ' lead' : '') },
-        h('span', { class: 'pos' }, pos + 1), h('span', { class: 'dot', style: { background: colorOf(p.i) } }, (p.name[0] || '?').toUpperCase()),
+        h('span', { class: 'pos' }, 1 + order.filter((q) => q.total > p.total).length), h('span', { class: 'dot', style: { background: colorOf(p.i) } }, (p.name[0] || '?').toUpperCase()),
         h('span', { class: 'rname' }, p.name), h('span', { class: 'rpts' }, p.pts ? `+${p.pts}` : ''), h('span', { class: 'rtotal' }, p.total))))
        : h('p', { class: 'lead' }, 'Sem pontos desta vez. Os melhores livros ficam na memória.'),
     h('div', { class: 'grow' }),
@@ -595,7 +595,7 @@ function endScreen(root, ctx, st0) {
       h('h1', { class: 'title' }, on ? 'Fim de jogo!' : 'Obrigado por jogarem!'),
       on && top > 0 && order.length > 1 && podium(order, colorOf),
       on && h('ol', { class: 'ranking' }, order.map((p, pos) => h('li', { class: 'rank' + (p.total === top && top > 0 ? ' lead' : '') },
-        h('span', { class: 'pos' }, pos + 1), h('span', { class: 'dot', style: { background: colorOf(p.i) } }, (p.name[0] || '?').toUpperCase()),
+        h('span', { class: 'pos' }, 1 + order.filter((q) => q.total > p.total).length), h('span', { class: 'dot', style: { background: colorOf(p.i) } }, (p.name[0] || '?').toUpperCase()),
         h('span', { class: 'rname' }, p.name), h('span', { class: 'rtotal' }, p.total)))),
       h('div', { class: 'grow' }),
       h('div', { class: 'sticky-bottom' },
