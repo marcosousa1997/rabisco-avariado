@@ -72,8 +72,8 @@ function curl(root, src, srcTop, underEl, W, H) {
       acc = total;
       // sombreado de cilindro: mais escuro quando a folha está de lado para nós (gradiente dentro da tira, sem degraus)
       const a0 = Math.sin((R(i / N) * Math.PI) / 180), a1 = Math.sin((total * Math.PI) / 180);
-      x.fdim.style.background = `linear-gradient(rgba(30,27,46,${(a0 * 0.38).toFixed(3)}), rgba(30,27,46,${(a1 * 0.38).toFixed(3)}))`;
-      x.rdim.style.background = `linear-gradient(rgba(30,27,46,${(a1 * 0.42).toFixed(3)}), rgba(30,27,46,${(a0 * 0.42).toFixed(3)}))`;
+      x.fdim.style.background = `linear-gradient(rgba(30,27,46,${(a0 * 0.3).toFixed(3)}), rgba(30,27,46,${(a1 * 0.3).toFixed(3)}))`;
+      x.rdim.style.background = `linear-gradient(rgba(30,27,46,${(a1 * 0.2).toFixed(3)}), rgba(30,27,46,${(a0 * 0.2).toFixed(3)}))`;
     }
     // sombra que a curva projeta na página de baixo, logo abaixo da dobra
     shade.style.opacity = Math.min(1, Math.sin(p * Math.PI) * 1.6).toFixed(3);

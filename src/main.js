@@ -59,5 +59,17 @@ loadState();
 render();
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').then((reg) => {
+    // separadores abertos há muito tempo: procura versão nova ao voltar à app e avisa (sem recarregar a meio de um desenho)
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
+    const had = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!had || document.getElementById('upd')) return;
+      const b = document.createElement('button');
+      b.id = 'upd'; b.type = 'button'; b.textContent = 'Há uma versão nova. Toca para atualizar';
+      b.style.cssText = 'position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));z-index:200;padding:12px;border:3px solid #1E1B2E;border-radius:14px;background:#FFD447;font:800 15px Nunito,sans-serif;box-shadow:0 4px 0 #1E1B2E';
+      b.onclick = () => location.reload();
+      document.body.append(b);
+    });
+  }).catch(() => {}));
 }

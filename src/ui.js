@@ -138,6 +138,7 @@ export function timerRing(size = 58) {
     set(left, total) {
       const s = Math.max(0, Math.ceil(left / 1000));
       num.textContent = s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : s;
+      num.classList.toggle('long', s >= 60);
       arc.setAttribute('stroke-dashoffset', String(C * (1 - Math.max(0, Math.min(1, left / total)))));
       el.classList.toggle('low', s <= 10);
       el.setAttribute('aria-label', `${s} segundos`);

@@ -7,7 +7,7 @@ import { task } from './task.js';
 import { scrubCurl } from '../flip.js';
 import { keepAwake } from '../wake.js';
 
-const HOLD_MS = 1100;
+const HOLD_MS = 1600;
 
 export function pass(root) {
   const g = S.game;

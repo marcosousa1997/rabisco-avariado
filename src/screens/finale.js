@@ -88,6 +88,7 @@ export function finaleScreen(root, { people, totals, stats, who, buttons, note }
     h('div', { class: 'topbar' }, h('span', null, 'Fim do jogo')),
     h('h1', { class: 'title' }, 'Fim de jogo!'),
     pod,
+    on && top === 0 && h('p', { class: 'zero-note hand' }, 'Ninguém pontuou. Ganhou o caderno!'),
     aw,
     on && h('ol', { class: 'ranking' }, order.map((p) => h('li', { class: 'rank' + (p.total === top && top > 0 ? ' lead' : '') },
       h('span', { class: 'pos' }, 1 + order.filter((q) => q.total > p.total).length), avatar(p.face, p.bg, 36),
@@ -95,6 +96,6 @@ export function finaleScreen(root, { people, totals, stats, who, buttons, note }
     !on && !aw && h('p', { class: 'lead' }, 'Os melhores livros ficam na memória.'),
     h('div', { class: 'grow' }),
     h('div', { class: 'sticky-bottom' }, note && h('p', { class: 'note' }, note), buttons)));
-  if (pod || aw) setTimeout(() => confetti(root), aw ? 1200 + (aw.querySelectorAll('.award').length) * 900 : 900);
+  if (pod || (aw && !(on && top === 0))) setTimeout(() => confetti(root), aw ? 1200 + (aw.querySelectorAll('.award').length) * 900 : 900);
   if (pod && !aw) play('hit');
 }

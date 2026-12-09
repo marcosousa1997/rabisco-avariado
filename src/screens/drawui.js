@@ -16,9 +16,12 @@ export function taskUI(o) {
   const ring = unlimited ? null : timerRing(58);
   const clock = unlimited ? h('span', { class: 'clock calm' }, 'Sem limite') : ring.el;
   let lastS = null, stamped = false;
+  const fullClock = h('span', { class: 'full-clock' });
   const setLeft = (left) => {
     if (!ring) return;
     const s = ring.set(left, o.total);
+    fullClock.textContent = s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : s + ' s';
+    fullClock.classList.toggle('low', s <= 10);
     if (s !== lastS) {
       if (s <= 5 && s > 0) play('tick');
       if (s === 0 && !stamped) { stamped = true; stampOverlay(document.body, o.type === 'draw' ? 'Pousa o lápis!' : 'Tempo!'); play('stamp'); buzz([60, 40, 60]); }
@@ -46,11 +49,11 @@ export function taskUI(o) {
         h('button', { type: 'button', class: 'tool', 'aria-label': 'Limpar tudo', onClick: () => pad.clear() }, icon('trash'))));
     screen.append(
       h('div', { class: 'task-top' },
-        h('div', { class: 'wordcard' }, h('small', null, `DESENHA · ${o.stepLabel}`), h('b', { class: 'hand' }, o.word)),
+        h('div', { class: 'wordcard' }, h('small', null, `DESENHA · ${o.stepLabel}`), h('b', { class: 'hand' + (o.word.length > 16 ? ' xl' : o.word.length > 11 ? ' lg' : '') }, o.word)),
         clock, fsBtn),
       h('div', { class: 'fullbar' },
         h('button', { class: 'icon-btn', 'aria-label': 'Sair do ecrã completo', onClick: () => fsBtn.click() }, icon('shrink')),
-        h('span', { class: 'hand word-hl' }, o.word), h('span', { class: 'grow' }),
+        h('span', { class: 'hand word-hl' }, o.word), h('span', { class: 'grow' }), unlimited ? null : fullClock,
         h('button', { class: 'chip-done', onClick: () => o.onDone(false) }, 'Já está')),
       box, tools,
       h('button', { class: 'btn blue', onClick: () => o.onDone(false) }, 'Já está'));
@@ -88,6 +91,19 @@ export function taskUI(o) {
         renderDrawing(canvas, dr, w);
       };
       const ro = new ResizeObserver(fit); ro.observe(box); fit(); cleanups.push(() => ro.disconnect());
+      // teclado aberto (iOS não encolhe a página): a folha passa a ocupar só o espaço visível, com o desenho todo à vista
+      const vv = window.visualViewport;
+      if (vv) {
+        const sync = () => {
+          const kb = vv.height < window.innerHeight - 120;
+          screen.classList.toggle('kb', kb);
+          screen.style.height = kb ? vv.height + 'px' : '';
+          screen.style.transform = kb ? `translateY(${vv.offsetTop}px)` : '';
+          if (kb) window.scrollTo(0, 0);
+        };
+        vv.addEventListener('resize', sync); vv.addEventListener('scroll', sync);
+        cleanups.push(() => { vv.removeEventListener('resize', sync); vv.removeEventListener('scroll', sync); });
+      }
     },
     destroy() { cleanups.forEach((f) => f()); }
   };
