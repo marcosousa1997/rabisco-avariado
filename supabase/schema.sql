@@ -444,3 +444,27 @@ begin
     execute d;
   end if;
 end $$;
+
+-- ---- rabisco próprio como cara (v4) ----
+alter table public.rb_players add column if not exists doodle text not null default '';
+
+create or replace function public.rb_set_doodle(p_code text, p_doodle text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  update public.rb_players set doodle = left(coalesce(p_doodle, ''), 900) where room_code = p_code and uid = public.rb_uid();
+  perform public.rb_touch(p_code);
+end $$;
+
+revoke execute on function public.rb_set_doodle(text, text) from anon, public;
+grant execute on function public.rb_set_doodle(text, text) to authenticated;
+
+do $$
+declare d text;
+begin
+  d := pg_get_functiondef('public.rb_state(text)'::regprocedure);
+  if d not like '%''doodle'', doodle%' then
+    d := replace(d, '''color'', color,', '''color'', color, ''doodle'', doodle,');
+    if d not like '%''doodle'', doodle%' then raise exception 'rb_state não foi alterada'; end if;
+    execute d;
+  end if;
+end $$;

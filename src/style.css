@@ -559,3 +559,32 @@ button { cursor: pointer; }
 .screen.task.guess.kb .pad-box { min-height: 60px; }
 .screen.task.guess.kb .pass-top { display: none; }
 #app:has(.screen.guess.kb)::before { display: none; }
+
+/* --- janela de escolha da cara --- */
+.sheet-veil { position: fixed; inset: 0; z-index: 150; background: rgba(30, 27, 46, .55); display: flex; align-items: flex-end; justify-content: center; animation: veil-in .2s ease-out; }
+.sheet-veil.out { opacity: 0; transition: opacity .2s; }
+@keyframes veil-in { from { opacity: 0; } }
+.sheet { width: min(480px, 100%); max-height: 88dvh; display: flex; flex-direction: column; gap: 10px; background: var(--paper); border: 3px solid var(--ink); border-bottom: 0; border-radius: 24px 24px 0 0; padding: 14px 16px max(16px, env(safe-area-inset-bottom)); animation: sheet-up .28s cubic-bezier(.2, .9, .3, 1.1); }
+@keyframes sheet-up { from { transform: translateY(40px); opacity: 0; } }
+.sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sheet-head b { font-size: 24px; }
+.sheet-head .back { min-height: 40px; }
+.make-own { display: flex; align-items: center; gap: 12px; text-align: left; background: #fff; border: 3px dashed var(--ink); border-radius: 16px; padding: 10px 14px; font: inherit; color: var(--ink); cursor: pointer; }
+.make-own b { display: block; font-size: 17px; }
+.make-own small { color: #4A4560; font-size: 13px; }
+.mo-ico svg { display: block; }
+.swatches { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.sw { width: 30px; height: 30px; border-radius: 50%; border: 3px solid var(--ink); padding: 0; cursor: pointer; }
+.sw.on { box-shadow: 0 0 0 3px var(--paper), 0 0 0 6px var(--ink); }
+.sheet-scroll { overflow-y: auto; min-height: 0; padding: 2px 2px 8px; -webkit-overflow-scrolling: touch; }
+.pick-title { font-weight: 900; font-size: 13px; letter-spacing: 1.5px; text-transform: uppercase; color: #4A4560; margin: 8px 0 6px; }
+.picks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.pick { background: #fff; border: 3px solid var(--ink); border-radius: 16px; padding: 6px 0; display: flex; justify-content: center; cursor: pointer; }
+.pick.on { background: var(--yellow); box-shadow: 0 3px 0 var(--ink); }
+.pick:active { transform: scale(.95); }
+.doodle-wrap { display: flex; justify-content: center; }
+.doodle-cv { background: #fff; border: 3px solid var(--ink); border-radius: 20px; background-image: radial-gradient(var(--dots) 1.6px, transparent 1.6px); background-size: 22px 22px; }
+.dpens { display: flex; gap: 12px; justify-content: center; }
+.dpen { width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--ink); padding: 0; cursor: pointer; }
+.dpen.on { box-shadow: 0 0 0 3px var(--paper), 0 0 0 6px var(--ink); }
+.sheet .row { display: flex; gap: 10px; justify-content: center; }

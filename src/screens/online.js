@@ -9,6 +9,7 @@ import { COLORS, DrawingPad, chooseAspect, renderDrawing, replayDrawing } from '
 import { shareBook } from '../share.js';
 import { taskUI } from './drawui.js';
 import { play, buzz } from '../sfx.js';
+import { openAvatarPicker } from './avatarpicker.js';
 import { finaleScreen, pointCards } from './finale.js';
 import { stagePages, verdictStamp } from './stage.js';
 import { keepAwake } from '../wake.js';
@@ -187,8 +188,8 @@ function seatNames(st) {
   return arr;
 }
 // cor guardada no servidor: < 100 = só a cor (cara tirada do nome); >= 100 = 100 + cara*12 + cor
-const decodeLook = (p) => { const c = p.color || 0; return c >= 100 ? { face: Math.floor((c - 100) / 12) % FACES, ci: (c - 100) % 12 } : { face: faceFromName(p.name), ci: c % 12 }; };
-const lookOf = (p) => { const d = decodeLook(p); return { face: d.face, bg: PLAYER_COLORS[d.ci], ci: d.ci }; };
+const decodeLook = (p) => { const c = p.color || 0; const d = c >= 100 ? { face: Math.floor((c - 100) / 12) % FACES, ci: (c - 100) % 12 } : { face: faceFromName(p.name), ci: c % 12 }; return p.doodle ? { ...d, doodle: p.doodle, face: 'd:' + p.doodle } : d; };
+const lookOf = (p) => { const d = decodeLook(p); return { face: d.face, bg: PLAYER_COLORS[d.ci], ci: d.ci, doodle: d.doodle }; };
 function peopleOf(st) {
   const arr = [];
   for (const p of st.players) if (p.seat != null) arr[p.seat] = { name: p.name, i: p.seat, uid: p.uid, ...lookOf(p) };
@@ -220,8 +221,11 @@ function lobby(root, ctx, st0) {
         p.uid === r.host ? h('span', { class: 'tag' }, 'anfitrião') : mine ? h('span', { class: 'tag tag-you' }, 'tu') : h('span', { class: 'st-ok' }, p.away ? 'ausente' : 'pronto')];
       const style = { '--r': [-3, 2, -1, 3, -2, 1][k % 6] + 'deg', '--i': k };
       return mine
-        ? h('button', { type: 'button', class: 'sticker mine' + (fresh ? ' new' : '') + (p.away ? ' away' : ''), style, 'aria-label': 'Mudar a tua cara',
-            onClick: () => { const d = decodeLook(p); play('pop'); run(() => api.setColor(ctx.code, 100 + ((d.face + 1) % FACES) * 12 + d.ci)).then(() => ctx.refresh()); } }, body)
+        ? h('button', { type: 'button', class: 'sticker mine' + (fresh ? ' new' : '') + (p.away ? ' away' : ''), style, 'aria-label': 'Escolher ou desenhar a tua cara',
+            onClick: () => { const d = decodeLook(p); play('pop');
+              openAvatarPicker({ face: d.doodle ? 0 : d.face, ci: d.ci, doodle: d.doodle }, {
+                onPick: (f, ci) => run(async () => { await api.setColor(ctx.code, 100 + f * 12 + ci); await api.setDoodle(ctx.code, ''); }).then(() => ctx.refresh()),
+                onDoodle: (str, ci) => run(async () => { await api.setColor(ctx.code, 100 + (d.doodle ? 0 : d.face) * 12 + ci); await api.setDoodle(ctx.code, str); }).then(() => ctx.refresh()) }); } }, body)
         : h('div', { class: 'sticker' + (fresh ? ' new' : '') + (p.away ? ' away' : ''), style }, body);
     });
     if (st.players.length < 12) stickers.push(h('button', { type: 'button', class: 'sticker invite', onClick: () => inviteBtn.click() }, h('span', { class: 'inv-plus' }, '+'), h('b', { class: 'st-name' }, 'convidar')));
@@ -238,7 +242,7 @@ function lobby(root, ctx, st0) {
           h('div', { class: 'row' }, inviteBtn,
             h('button', { class: 'btn btn-ghost btn-sm', onClick: async () => { try { await navigator.clipboard.writeText(ctx.code); toast('Código copiado'); } catch { toast(ctx.code); } } }, 'Copiar código'))),
         h('div', { class: 'stickers' }, stickers),
-        h('p', { class: 'note' }, 'Toca na tua cara para a mudar.'),
+        h('p', { class: 'note' }, 'Toca na tua cara para a escolher ou desenhar.'),
         isHost
           ? h('div', { class: 'optbox' + (optsOpen ? ' open' : '') },
               h('button', { type: 'button', class: 'opt-summary', 'aria-expanded': String(optsOpen), onClick: () => { optsOpen = !optsOpen; draw(); } },
@@ -265,7 +269,7 @@ function lobby(root, ctx, st0) {
     if (!firstDraw && root.querySelector('.sticker.new')) play('pop');
     firstDraw = false;
   };
-  const sigOf = (s) => JSON.stringify([s.room.host, s.room.settings, s.players.map((p) => [p.uid, p.name, p.away, p.color])]);
+  const sigOf = (s) => JSON.stringify([s.room.host, s.room.settings, s.players.map((p) => [p.uid, p.name, p.away, p.color, p.doodle || ''])]);
   sig = sigOf(st); draw();
   return { update(s) { st = s; const n = sigOf(s); if (n !== sig) { sig = n; draw(); } } };
 }

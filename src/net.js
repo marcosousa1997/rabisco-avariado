@@ -60,6 +60,7 @@ export const api = {
   takeHost: (code) => rpc('rb_take_host', { p_code: code }),
   react: (code, book, kind) => rpc('rb_react', { p_code: code, p_book: book, p_kind: kind }),
   setColor: (code, color) => rpc('rb_set_color', { p_code: code, p_color: color }),
+  setDoodle: (code, doodle) => rpc('rb_set_doodle', { p_code: code, p_doodle: doodle }),
   state: (code) => rpc('rb_state', { p_code: code })
 };
 

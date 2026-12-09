@@ -92,35 +92,80 @@ export const PLAYER_COLORS = ['#FFD447', '#9DC4FF', '#F2A6A6', '#B7E4B0', '#D9C2
 
 // ---------------- avatares rabiscados ----------------
 // face: inteiro (variações de cabeça, cabelo, olhos e boca); bg: cor de fundo.
-export const FACES = 16;
+export const FACE_BASE = 16;          // rabiscos neutros (derivados do nome)
+export const FACES = 28;              // 0-15 rabiscos, 16-21 meninas, 22-27 meninos
+export const GIRL_FACES = [16, 17, 18, 19, 20, 21];
+export const BOY_FACES = [22, 23, 24, 25, 26, 27];
+export const DOODLE_COLORS = ['#1E1B2E', '#E4412F', '#2B50D6', '#2E9E5B', '#E0A100', '#8A4FD0'];
 export function faceFromName(name) {
   let x = 7; for (const ch of String(name)) x = (x * 31 + ch.charCodeAt(0)) >>> 0;
-  return x % FACES;
+  return x % FACE_BASE;
+}
+const INK = '#1E1B2E';
+// cabelo/acessórios das meninas e meninos: [atrás da cabeça, à frente da cabeça]
+const HAIR = {
+  16: (c) => [`<path d="M9 46 C6 14 30 4 42 4 C58 4 80 14 75 46 L78 80 L62 80 L62 52 L22 52 L22 80 L6 80Z" fill="${c}" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>`, `<path d="M14 36 Q30 14 42 24 Q56 12 72 36 Q56 22 42 32 Q28 22 14 36Z" fill="${c}"/>`],
+  17: (c) => [`<circle cx="9" cy="54" r="10" fill="${c}" stroke="${INK}" stroke-width="4"/><circle cx="75" cy="54" r="10" fill="${c}" stroke="${INK}" stroke-width="4"/>`, `<path d="M12 38 Q16 10 42 10 Q68 10 72 38 Q56 20 42 26 Q28 20 12 38Z" fill="${c}"/><rect x="5" y="40" width="8" height="5" rx="2" fill="#FF6B5A" stroke="${INK}" stroke-width="2.5"/><rect x="71" y="40" width="8" height="5" rx="2" fill="#FF6B5A" stroke="${INK}" stroke-width="2.5"/>`],
+  18: (c) => [`<circle cx="42" cy="7" r="11" fill="${c}" stroke="${INK}" stroke-width="4"/>`, `<path d="M12 38 Q18 12 42 14 Q66 12 72 38 Q56 22 42 28 Q28 22 12 38Z" fill="${c}"/><path d="M52 6 l14 -4 l-3 14z M52 6 l12 14 l-14 -2z" fill="#FF8FA3" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`],
+  19: (c) => ['', `<g fill="${c}" stroke="${INK}" stroke-width="3.5"><circle cx="16" cy="28" r="10"/><circle cx="28" cy="16" r="11"/><circle cx="44" cy="12" r="11"/><circle cx="60" cy="16" r="11"/><circle cx="70" cy="30" r="10"/></g>`],
+  20: (c) => [`<circle cx="74" cy="30" r="10" fill="${c}" stroke="${INK}" stroke-width="4"/><path d="M62 20 l14 6 l-6 12z" fill="${c}" stroke="${INK}" stroke-width="3"/>`, `<path d="M12 40 Q14 10 44 10 Q70 12 72 36 Q56 20 40 28 Q26 22 12 40Z" fill="${c}"/><rect x="60" y="14" width="9" height="7" rx="3" fill="#2B50D6" stroke="${INK}" stroke-width="2.5" transform="rotate(30 64 18)"/>`],
+  21: (c) => [`<path d="M8 48 C4 12 30 4 42 4 C58 4 82 14 76 48 L74 66 Q42 74 10 66Z" fill="${c}" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>`, `<path d="M12 40 Q20 14 42 16 Q64 14 72 40 L58 30 L42 36 L26 30Z" fill="${c}"/>`],
+  22: (c) => ['', `<path d="M10 42 Q8 6 42 6 Q76 6 74 42 Q60 22 42 26 Q24 22 10 42Z" fill="${c}" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/>`],
+  23: (c) => ['', `<path d="M10 40 L12 18 L24 28 L28 8 L40 24 L50 6 L58 26 L72 14 L74 40 Q58 26 42 30 Q26 26 10 40Z" fill="${c}" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/>`],
+  24: () => ['', `<path d="M10 38 Q10 10 42 10 Q74 10 74 38Z" fill="#2B50D6" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/><path d="M8 38 L56 38 Q80 38 80 46 L8 46Z" fill="#2B50D6" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/><circle cx="42" cy="9" r="4" fill="#fff" stroke="${INK}" stroke-width="3"/>`],
+  25: (c) => ['', `<g fill="${c}" stroke="${INK}" stroke-width="3.5"><circle cx="22" cy="20" r="11"/><circle cx="42" cy="12" r="12"/><circle cx="62" cy="20" r="11"/></g>`],
+  26: (c) => ['', `<path d="M10 40 Q6 8 40 8 Q74 6 74 40 Q70 22 54 22 Q34 36 10 40Z" fill="${c}" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/>`],
+  27: () => ['', `<path d="M10 36 Q12 14 42 14 Q72 14 74 36Z" fill="#FF6B5A" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/><rect x="9" y="32" width="66" height="9" rx="4" fill="#FFD447" stroke="${INK}" stroke-width="3.5"/><circle cx="42" cy="9" r="7" fill="#FFD447" stroke="${INK}" stroke-width="3.5"/>`]
+};
+const HAIR_COLORS = ['#3B2A22', '#7A4B2A', '#D9822B', '#E8C547', INK, '#8A4FD0'];
+const EYES = [
+  `<circle cx="31" cy="44" r="4.5" fill="${INK}"/><circle cx="53" cy="44" r="4.5" fill="${INK}"/>`,
+  `<path d="M25 45 q6 -7 12 0 M47 45 q6 -7 12 0" fill="none" stroke="${INK}" stroke-width="4.5" stroke-linecap="round"/>`,
+  `<rect x="22" y="37" width="17" height="13" rx="5" fill="#fff" stroke="${INK}" stroke-width="4"/><rect x="45" y="37" width="17" height="13" rx="5" fill="#fff" stroke="${INK}" stroke-width="4"/><path d="M39 43h6" stroke="${INK}" stroke-width="4"/><circle cx="31" cy="44" r="2.5" fill="${INK}"/><circle cx="53" cy="44" r="2.5" fill="${INK}"/>`
+];
+const MOUTHS = [
+  `<path d="M31 58 q11 11 22 0" fill="none" stroke="${INK}" stroke-width="4.5" stroke-linecap="round"/>`,
+  `<ellipse cx="42" cy="61" rx="5" ry="6" fill="${INK}"/>`,
+  `<path d="M32 60 q5 4 10 0 q5 -4 10 0" fill="none" stroke="${INK}" stroke-width="4.5" stroke-linecap="round"/>`
+];
+/** Rabisco do próprio jogador: "cor:x,y;x,y|cor:x,y…" em coordenadas 0–84. */
+export function parseDoodle(str) {
+  return String(str || '').split('|').filter(Boolean).map((t) => {
+    const [c, pts] = t.split(':');
+    return { c: Number(c) || 0, pts: (pts || '').split(';').filter(Boolean).map((q) => q.split(',').map(Number)).filter((q) => q.length === 2 && q.every(Number.isFinite)) };
+  }).filter((s) => s.pts.length);
+}
+let dc = 0;
+export function doodleSVG(str, bg, size = 44) {
+  const id = 'dcl' + (dc++);
+  const paths = parseDoodle(str).map((st) => {
+    const col = DOODLE_COLORS[st.c] || INK;
+    if (st.pts.length === 1) return `<circle cx="${st.pts[0][0]}" cy="${st.pts[0][1]}" r="2.4" fill="${col}"/>`;
+    return `<path d="M${st.pts.map((q) => q.join(' ')).join(' L')}" fill="none" stroke="${col}" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>`;
+  }).join('');
+  return `<svg width="${size}" height="${size}" viewBox="0 0 84 84" aria-hidden="true"><clipPath id="${id}"><circle cx="42" cy="44" r="34"/></clipPath><circle cx="42" cy="44" r="34" fill="${bg}"/><g clip-path="url(#${id})">${paths}</g><circle cx="42" cy="44" r="34" fill="none" stroke="${INK}" stroke-width="5"/></svg>`;
 }
 export function avatarSVG(face, bg, size = 44) {
+  if (typeof face === 'string') return doodleSVG(face.replace(/^d:/, ''), bg, size);
   const f = ((face % FACES) + FACES) % FACES;
-  const shape = f % 3, hair = Math.floor(f / 3) % 4, eyes = Math.floor(f / 2) % 3, mouth = (f + hair) % 3;
-  const ink = '#1E1B2E';
-  const head = shape === 0 ? `<circle cx="42" cy="44" r="34" fill="${bg}" stroke="${ink}" stroke-width="5"/>`
+  const ink = INK;
+  const headOf = (shape) => shape === 0 ? `<circle cx="42" cy="44" r="34" fill="${bg}" stroke="${ink}" stroke-width="5"/>`
     : shape === 1 ? `<rect x="9" y="11" width="66" height="66" rx="22" fill="${bg}" stroke="${ink}" stroke-width="5"/>`
     : `<path d="M14 46 C10 20 30 8 46 10 C66 12 78 28 74 50 C71 70 56 80 40 78 C22 76 16 62 14 46Z" fill="${bg}" stroke="${ink}" stroke-width="5"/>`;
+  if (f >= FACE_BASE) {
+    const k = f - FACE_BASE, hc = HAIR_COLORS[(k * 5 + 1) % HAIR_COLORS.length];
+    const [back, front] = HAIR[f](hc);
+    const cheeks = k < 6 ? `<circle cx="22" cy="56" r="4" fill="#FF8FA3" opacity=".7"/><circle cx="62" cy="56" r="4" fill="#FF8FA3" opacity=".7"/>` : '';
+    return `<svg width="${size}" height="${size}" viewBox="0 0 84 84" aria-hidden="true">${back}${headOf(0)}${front}${EYES[k % 3]}${cheeks}${MOUTHS[(k + 1) % 3]}</svg>`;
+  }
+  const shape = f % 3, hair = Math.floor(f / 3) % 4, eyes = Math.floor(f / 2) % 3, mouth = (f + hair) % 3;
   const hairs = [
     '',
     `<path d="M20 24 l6 -12 l6 10 l6 -12 l6 12 l6 -10 l6 12" fill="none" stroke="${ink}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>`,
     `<path d="M16 34 Q22 8 52 12 Q70 16 70 30 Q52 20 34 30 Z" fill="${ink}"/>`,
     `<circle cx="42" cy="10" r="8" fill="${ink}"/><path d="M20 30 Q42 10 64 30" fill="none" stroke="${ink}" stroke-width="5" stroke-linecap="round"/>`
   ][hair];
-  const eye = [
-    `<circle cx="31" cy="44" r="4.5" fill="${ink}"/><circle cx="53" cy="44" r="4.5" fill="${ink}"/>`,
-    `<path d="M25 45 q6 -7 12 0 M47 45 q6 -7 12 0" fill="none" stroke="${ink}" stroke-width="4.5" stroke-linecap="round"/>`,
-    `<rect x="22" y="37" width="17" height="13" rx="5" fill="#fff" stroke="${ink}" stroke-width="4"/><rect x="45" y="37" width="17" height="13" rx="5" fill="#fff" stroke="${ink}" stroke-width="4"/><path d="M39 43h6" stroke="${ink}" stroke-width="4"/><circle cx="31" cy="44" r="2.5" fill="${ink}"/><circle cx="53" cy="44" r="2.5" fill="${ink}"/>`
-  ][eyes];
-  const mth = [
-    `<path d="M31 58 q11 11 22 0" fill="none" stroke="${ink}" stroke-width="4.5" stroke-linecap="round"/>`,
-    `<ellipse cx="42" cy="61" rx="5" ry="6" fill="${ink}"/>`,
-    `<path d="M32 60 q5 4 10 0 q5 -4 10 0" fill="none" stroke="${ink}" stroke-width="4.5" stroke-linecap="round"/>`
-  ][mouth];
-  return `<svg width="${size}" height="${size}" viewBox="0 0 84 84" aria-hidden="true">${head}${hairs}${eye}${mth}</svg>`;
+  return `<svg width="${size}" height="${size}" viewBox="0 0 84 84" aria-hidden="true">${headOf(shape)}${hairs}${EYES[eyes]}${MOUTHS[mouth]}</svg>`;
 }
 export function avatar(face, bg, size = 44, extra = {}) {
   return h('span', { class: 'avatar', style: { width: size + 'px', height: size + 'px' }, html: avatarSVG(face, bg, size), ...extra });
