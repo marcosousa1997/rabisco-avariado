@@ -44,18 +44,25 @@ export function resumeGame() {
   if (S.game) { S.view = 'game'; go(); }
 }
 
-/** O jogador tocou e segurou no ecrã de passagem: mostra a sua vez. */
-export function enterTurn() {
+/** O que muda quando o jogador abre a sua vez (sem aplicar). */
+export function prepareTurn() {
   const g = S.game;
-  if (g.stage === 'words') {
-    g.phase = 'word';
-    g.card = drawCard(Math.random, new Set(g.used));
-  } else {
-    g.phase = 'task';
-    const sec = stepType(g.step) === 'draw' ? g.settings.drawSec : g.settings.guessSec;
-    g.deadline = sec > 0 ? Date.now() + sec * 1000 : null; // 0 = sem limite de tempo
-    g.draft = null;
-  }
+  if (g.stage === 'words') return { phase: 'word', card: drawCard(Math.random, new Set(g.used)) };
+  const sec = stepType(g.step) === 'draw' ? g.settings.drawSec : g.settings.guessSec;
+  return { phase: 'task', sec, draft: null };
+}
+
+/** Aplica a vez (a pré-visualização usa o mesmo `patch` para mostrar o ecrã igual). */
+export function applyTurn(patch) {
+  const g = S.game;
+  const { sec, ...rest } = patch;
+  Object.assign(g, rest);
+  if (rest.phase === 'task') g.deadline = sec > 0 ? Date.now() + sec * 1000 : null; // 0 = sem limite de tempo
+}
+
+/** O jogador tocou e segurou no ecrã de passagem: mostra a sua vez. */
+export function enterTurn(patch) {
+  applyTurn(patch || prepareTurn());
   go();
 }
 

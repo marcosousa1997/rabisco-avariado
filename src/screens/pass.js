@@ -1,10 +1,13 @@
 import { S } from '../state.js';
 import { h, icon, avatarSVG, faceFromName, PLAYER_COLORS } from '../ui.js';
 import { play, buzz } from '../sfx.js';
-import { enterTurn, abandonGame } from '../game.js';
+import { enterTurn, applyTurn, prepareTurn, abandonGame } from '../game.js';
+import { word } from './word.js';
+import { task } from './task.js';
+import { scrubCurl } from '../flip.js';
 import { keepAwake } from '../wake.js';
 
-const HOLD_MS = 900;
+const HOLD_MS = 1100;
 
 export function pass(root) {
   const g = S.game;
@@ -31,14 +34,52 @@ export function pass(root) {
       h('small', null, first ? 'QUEM COMEÇA É' : 'AGORA É A VEZ DE'),
       h('h1', { class: 'pass-name' }, who)));
 
-  const stop = () => { if (done) return; clearTimeout(timer); cancelAnimationFrame(raf); ring.style.setProperty('--p', 0); cover.style.setProperty('--p', 0); btn.classList.remove('holding'); };
-  const fire = () => { if (done) return; done = true; cover.style.setProperty('--p', 1); cover.classList.add('open'); play('flip'); buzz(20); setTimeout(enterTurn, 380); };
-  const tick = () => { const p = Math.min(1, (performance.now() - t0) / HOLD_MS); ring.style.setProperty('--p', p); cover.style.setProperty('--p', p); raf = requestAnimationFrame(tick); };
+  // Ao segurar, a folha enrola-se e mostra por baixo a página seguinte (a mesma que vai abrir).
+  let scrub = null, patch = null;
+  const startScrub = () => {
+    patch = prepareTurn();
+    const keep = { phase: g.phase, card: g.card, deadline: g.deadline, draft: g.draft };
+    const box = h('div', { class: 'flip-prev', 'aria-hidden': 'true', style: { position: 'absolute', inset: '0', visibility: 'hidden', pointerEvents: 'none' } });
+    let cl = null;
+    try {
+      root.append(box);
+      applyTurn({ ...patch });
+      cl = (patch.phase === 'word' ? word : task)(box);
+      const next = box.querySelector(':scope > main');
+      scrub = next ? scrubCurl(root, next) : null;
+    } catch { scrub = null; }
+    try { cl?.(); } catch { /* */ }
+    Object.assign(g, keep);
+    box.remove();
+    keepAwake(true);
+  };
+  const stop = () => {
+    if (done) return;
+    clearTimeout(timer); cancelAnimationFrame(raf);
+    ring.style.setProperty('--p', 0); btn.classList.remove('holding');
+    scrub?.cancel(); scrub = null;
+  };
+  const fire = () => {
+    if (done) return;
+    done = true; cancelAnimationFrame(raf); play('flip'); buzz(20);
+    if (!scrub) { enterTurn(patch || undefined); return; }
+    const s = scrub; scrub = null;
+    S.noFlip = true;
+    try { enterTurn(patch); } finally { S.noFlip = false; }
+    root.append(s.layer); // o ecrã real já está por baixo: a folha acaba de sair
+    s.finish(260);
+  };
+  const tick = () => {
+    const p = Math.min(1, (performance.now() - t0) / HOLD_MS);
+    ring.style.setProperty('--p', p); scrub?.set(p);
+    raf = requestAnimationFrame(tick);
+  };
 
   btn.addEventListener('pointerdown', (e) => {
     if (done) return;
     t0 = performance.now(); btn.classList.add('holding');
     try { btn.setPointerCapture(e.pointerId); } catch {}
+    if (!scrub) startScrub();
     timer = setTimeout(fire, HOLD_MS); raf = requestAnimationFrame(tick);
   });
   for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) btn.addEventListener(ev, stop);

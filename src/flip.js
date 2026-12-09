@@ -28,26 +28,10 @@ function snap(src, W, H) {
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const clamp01 = (x) => Math.max(0, Math.min(1, x));
 
-export function flipTo(root, swap, opts = {}) {
-  const old = root.querySelector(':scope > main');
-  const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  // não mostrar a folha antiga depois de escolher a palavra (é secreta)
-  if (!old || reduce || old.querySelector('.opts-col')) return swap();
-  const back = !!opts.back;
-  // a tira das argolas é de #app e mudaria de cor logo no início: mantém a cor da folha antiga até quase ao fim
-  root.dataset.ringFrom = old.classList.contains('pass') ? 'blue' : old.classList.contains('reveal') ? 'ink' : 'paper';
-  const ringFree = () => { delete root.dataset.ringFrom; };
-  const W = root.clientWidth, H = root.clientHeight;
-  const oldTop = old.scrollTop;
-  const res = swap();
-  const cur = root.querySelector(':scope > main');
-  const src = back ? cur : old;
-  if (!src) return res;
-  const srcTop = back ? (cur.scrollTop || 0) : oldTop;
-
+function curl(root, src, srcTop, underEl, W, H) {
   const layer = mk('flip-layer');
   layer.setAttribute('aria-hidden', 'true');
-  if (back) { const under = mk('flip-under'); under.append(snap(old, W, H)); layer.append(under); }
+  if (underEl) { const under = mk('flip-under'); under.append(snap(underEl, W, H)); layer.append(under); }
   const shade = mk('flip-shade');
   layer.append(shade);
 
@@ -96,6 +80,28 @@ export function flipTo(root, swap, opts = {}) {
     shade.style.background = `linear-gradient(to bottom, rgba(30,27,46,${f > 0 ? 0 : 0.25}) 0%, rgba(30,27,46,0) ${Math.max(0, edge - 0.5)}%, rgba(30,27,46,.42) ${edge}%, rgba(30,27,46,.12) ${edge + 4}%, rgba(30,27,46,0) ${edge + 12}%)`;
   };
 
+  return { frame, layer };
+}
+
+export function flipTo(root, swap, opts = {}) {
+  const old = root.querySelector(':scope > main');
+  const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  // não mostrar a folha antiga depois de escolher a palavra (é secreta)
+  if (!old || reduce || old.querySelector('.opts-col')) return swap();
+  const back = !!opts.back;
+  // a tira das argolas é de #app e mudaria de cor logo no início: mantém a cor da folha antiga até quase ao fim
+  root.dataset.ringFrom = old.classList.contains('pass') ? 'blue' : old.classList.contains('reveal') ? 'ink' : 'paper';
+  const ringFree = () => { delete root.dataset.ringFrom; };
+  const W = root.clientWidth, H = root.clientHeight;
+  const oldTop = old.scrollTop;
+  const res = swap();
+  const cur = root.querySelector(':scope > main');
+  const src = back ? cur : old;
+  if (!src) return res;
+  const srcTop = back ? (cur.scrollTop || 0) : oldTop;
+
+  const { frame, layer } = curl(root, src, srcTop, back ? old : null, W, H);
+
   let t0 = null;
   let raf = 0;
   const step = (now) => {
@@ -113,4 +119,36 @@ export function flipTo(root, swap, opts = {}) {
   raf = requestAnimationFrame(step);
   setTimeout(() => { cancelAnimationFrame(raf); layer.remove(); ringFree(); }, DUR + 600);
   return res;
+}
+
+/** Viragem controlada pelo dedo: a folha atual enrola-se à medida que se segura, a mostrar a seguinte por baixo. */
+export function scrubCurl(root, nextEl) {
+  const old = root.querySelector(':scope > main');
+  const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  if (!old || reduce) return null;
+  const W = root.clientWidth, H = root.clientHeight;
+  const { frame, layer } = curl(root, old, old.scrollTop || 0, nextEl, W, H);
+  frame(0);
+  root.dataset.ringFrom = old.classList.contains('pass') ? 'blue' : 'paper';
+  const free = () => { delete root.dataset.ringFrom; };
+  let cur = 0, raf = 0;
+  const tween = (to, ms, done) => {
+    cancelAnimationFrame(raf);
+    const from = cur, t0 = performance.now();
+    const st = (now) => {
+      const t = clamp01((now - t0) / ms);
+      cur = from + (to - from) * t; frame(cur);
+      if (cur > 0.78) free();
+      if (t < 1) raf = requestAnimationFrame(st); else done?.();
+    };
+    raf = requestAnimationFrame(st);
+  };
+  return {
+    set(p) { cancelAnimationFrame(raf); cur = clamp01(p); frame(cur); if (cur > 0.78) free(); },
+    /** larga sem completar: a folha volta a descer */
+    cancel() { tween(0, 260 + 300 * cur, () => { layer.remove(); free(); }); },
+    /** completa: depois de o ecrã real estar por baixo, termina a viragem e remove a camada */
+    finish(ms = 350) { tween(1, ms, () => { layer.remove(); free(); }); },
+    layer,
+  };
 }

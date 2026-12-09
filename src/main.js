@@ -33,7 +33,7 @@ function render() {
   if (!(S.view === 'game' && g)) keepAwake(false);
   const key = S.view + ':' + (S.view === 'game' && g ? g.phase : '') + (S.view === 'online' ? (O.code ? 'sala' : 'menu') : '');
   const depth = S.view === 'home' ? 0 : (S.view === 'game' && g) || (S.view === 'online' && O.code) ? 2 : 1;
-  const flip = lastKey != null && key !== lastKey;
+  const flip = lastKey != null && key !== lastKey && !S.noFlip;
   const back = depth < lastDepth || wantsBack();
   lastKey = key; lastDepth = depth;
   cleanup = (flip ? flipTo(root, () => fn(root), { back }) : fn(root)) || null;
