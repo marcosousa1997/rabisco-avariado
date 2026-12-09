@@ -49,7 +49,7 @@ export function taskUI(o) {
         h('button', { type: 'button', class: 'tool', 'aria-label': 'Limpar tudo', onClick: () => pad.clear() }, icon('trash'))));
     screen.append(
       h('div', { class: 'task-top' },
-        h('div', { class: 'wordcard' }, h('small', null, `DESENHA · ${o.stepLabel}`), h('b', { class: 'hand' + (o.word.length > 16 ? ' xl' : o.word.length > 11 ? ' lg' : '') }, o.word)),
+        h('div', { class: 'wordcard' }, h('small', null, `DESENHA · ${o.stepLabel}`), h('b', { class: 'hand' + (o.word.length > 16 ? ' xl' : o.word.length > 11 ? ' lg' : '') }, o.word), o.hint && h('span', { class: 'wc-cat' }, o.hint)),
         clock, fsBtn),
       h('div', { class: 'fullbar' },
         h('button', { class: 'icon-btn', 'aria-label': 'Sair do ecrã completo', onClick: () => fsBtn.click() }, icon('shrink')),
@@ -77,7 +77,7 @@ export function taskUI(o) {
   const inp = h('input', { id: 'palpite', class: 'input big', type: 'text', maxlength: 30, autocomplete: 'off', autocapitalize: 'sentences', placeholder: 'Escreve o teu palpite', value: o.text || '',
     onInput: (e) => o.onText(e.target.value), onKeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); o.onDone(false); } } });
   const screen = h('main', { class: 'screen task guess' },
-    h('div', { class: 'task-top' }, h('div', { class: 'wordcard q' }, h('small', null, `ADIVINHA · ${o.stepLabel}`), h('b', { class: 'hand' }, 'O que é isto?')), clock),
+    h('div', { class: 'task-top' }, h('div', { class: 'wordcard q' }, h('small', null, `ADIVINHA · ${o.stepLabel}`), h('b', { class: 'hand' }, 'O que é isto?'), o.hint && h('span', { class: 'wc-cat' }, 'Dica: ' + o.hint)), clock),
     box,
     h('div', { class: 'field' }, h('label', { class: 'label', for: 'palpite' }, 'O teu palpite'), inp),
     h('button', { class: 'btn blue', onClick: () => o.onDone(false) }, 'Entregar palpite'));

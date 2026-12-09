@@ -468,3 +468,15 @@ begin
     execute d;
   end if;
 end $$;
+
+-- ---- dica opcional: categoria da palavra do livro (v5) ----
+do $$
+declare d text;
+begin
+  d := pg_get_functiondef('public.rb_state(text)'::regprocedure);
+  if d not like '%''hint'', (select%' then
+    d := replace(d, '''card'', (select options from public.rb_cards', '''hint'', (select payload->>''hint'' from public.rb_entries where room_code = p_code and round = r.round and book = b and step = -1), ''card'', (select options from public.rb_cards');
+    if d not like '%''hint'', (select%' then raise exception 'rb_state não foi alterada'; end if;
+    execute d;
+  end if;
+end $$;

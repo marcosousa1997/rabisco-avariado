@@ -13,7 +13,7 @@ export function startGame(setup) {
   const players = cleanNames(setup.names);
   S.game = {
     players,
-    settings: { short: setup.short, rounds: setup.rounds, drawSec: setup.drawSec, guessSec: setup.guessSec, scoring: setup.scoring },
+    settings: { short: setup.short, rounds: setup.rounds, drawSec: setup.drawSec, guessSec: setup.guessSec, scoring: setup.scoring, hint: !!setup.hint },
     roundNo: 1,
     totals: players.map(() => 0),
     roundPts: null,

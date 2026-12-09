@@ -9,7 +9,7 @@ export function task(root) {
   keepAwake(true);
   const n = g.players.length;
   const type = stepType(g.step);
-  const { page } = previousPage(g.round, n, g.turn, g.step);
+  const { page, owner } = previousPage(g.round, n, g.turn, g.step);
 
   const cleanups = [];
   let finished = false;
@@ -30,7 +30,7 @@ export function task(root) {
   const ui = taskUI({
     type, total,
     stepLabel: `passo ${g.step + 1} de ${g.round.steps}`,
-    word: page.text, drawing: g.draft?.drawing, input: page.drawing, text: g.draft?.text ?? '',
+    word: page.text, hint: g.settings.hint ? (g.round.books[owner].pages[0]?.hint || null) : null, drawing: g.draft?.drawing, input: page.drawing, text: g.draft?.text ?? '',
     onChange: () => { dirty = true; },
     onText: (t) => { g.draft = { text: t }; dirty = true; },
     onDone: () => finish()

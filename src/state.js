@@ -5,6 +5,7 @@ const KEY = 'rabisco:v1';
 export const DEFAULT_SETUP = {
   names: ['', ''],
   short: false,
+  hint: false,
   rounds: 1,
   drawSec: 60,
   guessSec: 30,

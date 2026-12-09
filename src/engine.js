@@ -105,6 +105,7 @@ export function newRound(players, { short = false } = {}) {
 export function setWord(round, owner, text, meta = {}) {
   const page = { type: 'word', by: owner, text: String(text).trim() };
   if (meta.cat) { page.cat = meta.cat; page.ver = meta.ver || 'self'; }
+  if (meta.hint) page.hint = meta.hint; // categoria, para a dica opcional
   round.books[owner].pages = [page];
 }
 

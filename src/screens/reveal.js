@@ -20,7 +20,7 @@ export function reveal(root) {
   const cancels = [];
   const animKey = `L:${g.roundNo}:${bi}:${g.players.join('|')}`;
   const { list, cancels: c1 } = stagePages({
-    book, shown, judge: g.judge, animKey,
+    book, shown, judge: g.judge, animKey, showHint: !!g.settings.hint,
     name: (i) => g.players[i],
     competitive: g.settings.scoring === 'competitivo',
     onPair: (key, auto) => toggleJudge(key, auto),

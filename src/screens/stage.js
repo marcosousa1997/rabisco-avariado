@@ -49,6 +49,7 @@ export function stagePages(o) {
       const t = h('p', { class: 'hand page-text' });
       li.append(pg.text ? t : h('p', { class: 'empty' }, '(sem palpite)'));
       if (pg.text) { if (anim && pg.type === 'guess') cancels.push(typewriter(t, pg.text)); else t.textContent = pg.text; }
+      if (pg.type === 'word' && o.showHint && pg.hint) li.append(h('span', { class: 'page-cat' }, pg.hint));
       if (pg.type === 'word' && o.catEl) li.append(o.catEl);
       if (o.competitive && pg.type === 'guess' && i >= 2) {
         const { auto, hit } = pairHit(book, i, o.judge);

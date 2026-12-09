@@ -607,3 +607,8 @@ button { cursor: pointer; }
 /* fim do jogo: primeiro os prémios, depois a classificação */
 .standings.wait { display: none; }
 .standings { display: flex; flex-direction: column; gap: 10px; animation: fade-in .5s ease both; }
+
+/* dica opcional: categoria da palavra */
+.wc-cat { display: inline-block; margin-top: 3px; padding: 1px 9px; border-radius: 999px; background: var(--yellow); color: var(--ink); font-size: 12px; font-weight: 800; }
+.wordcard.q .wc-cat { background: #fff; }
+.page-cat { display: inline-block; margin-top: 6px; padding: 1px 9px; border-radius: 999px; border: 2px solid var(--ink); background: #fff; color: var(--ink); font-size: 12px; font-weight: 800; }

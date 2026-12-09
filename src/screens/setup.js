@@ -69,6 +69,10 @@ export function setup(root) {
           h('label', { class: 'toggle' },
             h('span', { class: 'toggle-text' }, h('b', null, 'Livros curtos'), h('small', null, 'Cada livro passa só por 4 pessoas. Jogo mais rápido.')),
             h('input', { type: 'checkbox', checked: cfg.short, onChange: (e) => { cfg.short = e.target.checked; persist(); draw(); } })
+          ),
+          h('label', { class: 'toggle' },
+            h('span', { class: 'toggle-text' }, h('b', null, 'Mostrar a categoria'), h('small', null, 'Quem desenha e quem adivinha vê o tipo de palavra (ex.: Animais).')),
+            h('input', { type: 'checkbox', checked: !!cfg.hint, onChange: (e) => { cfg.hint = e.target.checked; persist(); draw(); } })
           )
         ),
         h('div', { class: 'grow' }),

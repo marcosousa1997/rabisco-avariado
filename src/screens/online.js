@@ -21,7 +21,7 @@ export const O = { code: null, name: '', prefill: '', totals: {} };
 try { Object.assign(O, JSON.parse(localStorage.getItem(KEY) || '{}'), { prefill: '' }); } catch { /* */ }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ code: O.code, name: O.name, totals: O.totals })); } catch { /* */ } };
 
-export const DEFAULT_ONLINE = { rounds: 1, drawSec: 60, guessSec: 30, wordSec: 40, scoring: 'off', short: false };
+export const DEFAULT_ONLINE = { rounds: 1, drawSec: 60, guessSec: 30, wordSec: 40, scoring: 'off', short: false, hint: false };
 
 export function inviteLink(code) {
   return `${location.origin}${location.pathname}?sala=${code}`;
@@ -233,7 +233,7 @@ function lobby(root, ctx, st0) {
       if (navigator.share) { try { await navigator.share({ title: 'Rabisco Avariado', text: `Entra na minha sala: ${ctx.code}`, url: link }); return; } catch { /* cancelado */ } }
       try { await navigator.clipboard.writeText(link); toast('Link copiado'); } catch { toast(link); }
     } }, 'Enviar convite');
-    const summary = `${s.rounds} ${s.rounds > 1 ? 'rondas' : 'ronda'} · desenho ${s.drawSec ? s.drawSec + ' s' : 'sem limite'} · palpite ${s.guessSec ? s.guessSec + ' s' : 'sem limite'}${s.scoring === 'competitivo' ? ' · com pontos' : ''}${s.short ? ' · livros curtos' : ''}`;
+    const summary = `${s.rounds} ${s.rounds > 1 ? 'rondas' : 'ronda'} · desenho ${s.drawSec ? s.drawSec + ' s' : 'sem limite'} · palpite ${s.guessSec ? s.guessSec + ' s' : 'sem limite'}${s.scoring === 'competitivo' ? ' · com pontos' : ''}${s.short ? ' · livros curtos' : ''}${s.hint ? ' · com categoria' : ''}`;
     root.replaceChildren(
       h('main', { class: 'screen scroll lobby' },
         h('button', { class: 'back', onClick: async () => { await run(() => api.leave(ctx.code)); leaveToMenu(); } }, icon('back'), 'Sair da sala'),
@@ -254,7 +254,10 @@ function lobby(root, ctx, st0) {
                 SEG('Pontos', [['off', 'Sem pontos'], ['competitivo', 'Competitivo']], s.scoring === 'competitivo' ? 'competitivo' : 'off', (v) => set({ scoring: v })),
                 h('label', { class: 'toggle' },
                   h('span', { class: 'toggle-text' }, h('b', null, 'Livros curtos'), h('small', null, 'Cada livro passa só por 4 pessoas.')),
-                  h('input', { type: 'checkbox', checked: s.short, onChange: (e) => set({ short: e.target.checked }) }))))
+                  h('input', { type: 'checkbox', checked: s.short, onChange: (e) => set({ short: e.target.checked }) })),
+                h('label', { class: 'toggle' },
+                  h('span', { class: 'toggle-text' }, h('b', null, 'Mostrar a categoria'), h('small', null, 'Quem desenha e quem adivinha vê o tipo de palavra (ex.: Animais).')),
+                  h('input', { type: 'checkbox', checked: !!s.hint, onChange: (e) => set({ hint: e.target.checked }) }))))
           : h('p', { class: 'sumline' }, summary),
         h('div', { class: 'grow' }),
         h('div', { class: 'sticky-bottom' },
@@ -331,7 +334,7 @@ function wordScreen(root, ctx, st0) {
     let sel = card[picked];
     let meta = evaluate(sel, extra, confirmed).meta;
     // fim do tempo sem uma escolha válida: usa a primeira palavra normal do cartão
-    if (!text || !evaluate(sel, extra, confirmed).can) { sel = card.find((o) => o.kind === 'word') || card[0]; text = sel.text; meta = {}; }
+    if (!text || !evaluate(sel, extra, confirmed).can) { sel = card.find((o) => o.kind === 'word') || card[0]; text = sel.text; meta = { hint: sel.cat }; }
     for (let i = 0; i < 6; i++) {
       try { await api.submit(ctx.code, -1, { text, kind: sel.kind, ...meta }); ctx.refresh(); return; } catch { await new Promise((r) => setTimeout(r, 1500)); }
       if (ctx.st.room.phase !== 'word') return;
@@ -411,7 +414,7 @@ function taskScreen(root, ctx, st0) {
   const ui = taskUI({
     type, total,
     stepLabel: `passo ${step + 1} de ${r.steps}`,
-    word: input.text || '…', drawing, input, text,
+    word: input.text || '…', hint: r.settings.hint ? (st.task.hint || input.hint || null) : null, drawing, input, text,
     onChange: () => { dirty = true; },
     onText: (t) => { text = t; dirty = true; },
     onDone: (auto) => finish(auto)
@@ -442,7 +445,7 @@ function buildBooks(st) {
   for (const e of st.entries || []) {
     const b = books[e.book]; if (!b) continue;
     const by = seatOf.get(e.author) ?? e.book;
-    if (e.step === -1) b.pages.push({ type: 'word', by, text: e.payload.text || '', auto: e.auto, ...(e.payload.cat ? { cat: e.payload.cat, ver: e.payload.ver || 'self' } : {}) });
+    if (e.step === -1) b.pages.push({ type: 'word', by, text: e.payload.text || '', auto: e.auto, ...(e.payload.cat ? { cat: e.payload.cat, ver: e.payload.ver || 'self' } : {}), ...(e.payload.hint ? { hint: e.payload.hint } : {}) });
     else if (e.step % 2 === 0) b.pages.push({ type: 'draw', by, step: e.step, drawing: e.payload.strokes ? e.payload : { aspect: 1, strokes: [] }, auto: e.auto });
     else b.pages.push({ type: 'guess', by, step: e.step, text: e.payload.text || '', auto: e.auto });
   }
@@ -476,6 +479,7 @@ function revealScreen(root, ctx, st0) {
       name: (i) => names[i] ?? '?',
       competitive: mode === 'competitivo',
       onPair: isHost ? (key, auto, hit) => run(() => api.mark(ctx.code, key, !hit)).then(() => ctx.refresh()) : null,
+      showHint: !!r.settings.hint,
       catEl: catRow(book, judge, isHost, (v) => run(() => api.mark(ctx.code, catKey(book), v)).then(() => ctx.refresh()))
     });
     cancels.push(...c1);

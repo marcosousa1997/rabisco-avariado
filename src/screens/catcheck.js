@@ -5,10 +5,10 @@ import { checkBonus, catHit } from '../engine.js';
 /** Estado do cartão escolhido: se já se pode confirmar e que dados guardar com a palavra. */
 export function evaluate(sel, extra, confirmed) {
   const text = extra.trim();
-  if (sel.kind === 'word') return { can: true, meta: {}, chk: null };
+  if (sel.kind === 'word') return { can: true, meta: { hint: sel.cat }, chk: null };
   if (sel.kind === 'free') return { can: text.length > 0, meta: {}, chk: null };
   const chk = checkBonus(sel.text, text);
-  return { can: chk === 'ok' || (chk === 'unknown' && confirmed), meta: { cat: sel.text, ver: chk === 'ok' ? 'auto' : 'self' }, chk };
+  return { can: chk === 'ok' || (chk === 'unknown' && confirmed), meta: { cat: sel.text, ver: chk === 'ok' ? 'auto' : 'self', hint: sel.text }, chk };
 }
 
 /** Mensagem por baixo do campo: encaixa, não encaixa, ou pede confirmação ao jogador. */
