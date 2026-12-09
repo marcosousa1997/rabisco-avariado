@@ -542,3 +542,7 @@ button { cursor: pointer; }
 #app[data-ring-from="paper"][data-ring-from]::before { background-image: url('./assets/rings.svg'), linear-gradient(#E9DFC6, #E9DFC6) !important; }
 #app[data-ring-from="blue"][data-ring-from]::before { background-image: url('./assets/rings-blue.svg'), linear-gradient(#E9DFC6, #E9DFC6) !important; }
 #app[data-ring-from="ink"][data-ring-from]::before { background-image: url('./assets/rings-ink.svg'), linear-gradient(#E9DFC6, #E9DFC6) !important; }
+
+/* verso da folha com a cor da frente (em vez de papel creme sobre ecrã azul/escuro) */
+.flip-layer[data-src="pass"] .flip-rear { background-color: #2345BF; background-image: radial-gradient(rgba(255,255,255,.12) 1.6px, transparent 1.6px); }
+.flip-layer[data-src="ink"] .flip-rear { background-color: #2A2640; background-image: radial-gradient(rgba(255,255,255,.07) 1.6px, transparent 1.6px); }

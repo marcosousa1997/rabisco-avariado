@@ -31,6 +31,7 @@ const clamp01 = (x) => Math.max(0, Math.min(1, x));
 function curl(root, src, srcTop, underEl, W, H) {
   const layer = mk('flip-layer');
   layer.setAttribute('aria-hidden', 'true');
+  layer.dataset.src = src.classList.contains('pass') ? 'pass' : src.classList.contains('reveal') ? 'ink' : 'paper';
   if (underEl) { const under = mk('flip-under'); under.append(snap(underEl, W, H)); layer.append(under); }
   const shade = mk('flip-shade');
   layer.append(shade);
@@ -110,7 +111,7 @@ export function flipTo(root, swap, opts = {}) {
     const e = ease(t);
     const p = back ? 1 - e : e;
     frame(p);
-    if (t > 0.78) ringFree();
+    if (t > 0.92) ringFree();
     if (t < 1) raf = requestAnimationFrame(step);
     else { layer.remove(); ringFree(); }
   };
@@ -138,13 +139,13 @@ export function scrubCurl(root, nextEl) {
     const st = (now) => {
       const t = clamp01((now - t0) / ms);
       cur = from + (to - from) * t; frame(cur);
-      if (cur > 0.78) free();
+      if (cur > 0.85) free();
       if (t < 1) raf = requestAnimationFrame(st); else done?.();
     };
     raf = requestAnimationFrame(st);
   };
   return {
-    set(p) { cancelAnimationFrame(raf); cur = clamp01(p); frame(cur); if (cur > 0.78) free(); },
+    set(p) { cancelAnimationFrame(raf); cur = clamp01(p); frame(cur); if (cur > 0.85) free(); },
     /** larga sem completar: a folha volta a descer */
     cancel() { tween(0, 260 + 300 * cur, () => { layer.remove(); free(); }); },
     /** completa: depois de o ecrã real estar por baixo, termina a viragem e remove a camada */
