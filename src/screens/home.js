@@ -7,7 +7,7 @@ let introDone = false;
 import { resumeGame, abandonGame } from '../game.js';
 
 export function home(root) {
-  const resume = S.game;
+  let resume = S.game;
   let confirmDiscard = false;
 
   const draw = () => {
@@ -28,7 +28,7 @@ export function home(root) {
           h('button', { class: 'btn btn-ghost btn-sm', onClick: () => { S.view = 'rules'; S.render(); } }, 'Como se joga'),
           resume && h('button', { class: 'btn btn-text btn-danger', onClick: () => {
             if (!confirmDiscard) { confirmDiscard = true; draw(); setTimeout(() => { confirmDiscard = false; if (root.isConnected && S.view === 'home') draw(); }, 3500); }
-            else abandonGame();
+            else { abandonGame(); resume = null; confirmDiscard = false; draw(); }
           } }, confirmDiscard ? 'Toca outra vez para apagar o jogo' : 'Apagar jogo guardado')
         ),
         h('div', { class: 'foot-row' },
