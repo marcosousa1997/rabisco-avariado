@@ -537,3 +537,8 @@ button { cursor: pointer; }
   .cover { transition: none; }
 }
 .pages.stage .page.latest:not(.anim) { animation: none; }
+
+/* durante a viragem, a tira das argolas mantém a cor da folha antiga */
+#app[data-ring-from="paper"][data-ring-from]::before { background-image: url('./assets/rings.svg'), linear-gradient(#E9DFC6, #E9DFC6) !important; }
+#app[data-ring-from="blue"][data-ring-from]::before { background-image: url('./assets/rings-blue.svg'), linear-gradient(#E9DFC6, #E9DFC6) !important; }
+#app[data-ring-from="ink"][data-ring-from]::before { background-image: url('./assets/rings-ink.svg'), linear-gradient(#E9DFC6, #E9DFC6) !important; }

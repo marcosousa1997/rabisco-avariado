@@ -34,6 +34,9 @@ export function flipTo(root, swap, opts = {}) {
   // não mostrar a folha antiga depois de escolher a palavra (é secreta)
   if (!old || reduce || old.querySelector('.opts-col')) return swap();
   const back = !!opts.back;
+  // a tira das argolas é de #app e mudaria de cor logo no início: mantém a cor da folha antiga até quase ao fim
+  root.dataset.ringFrom = old.classList.contains('pass') ? 'blue' : old.classList.contains('reveal') ? 'ink' : 'paper';
+  const ringFree = () => { delete root.dataset.ringFrom; };
   const W = root.clientWidth, H = root.clientHeight;
   const oldTop = old.scrollTop;
   const res = swap();
@@ -101,12 +104,13 @@ export function flipTo(root, swap, opts = {}) {
     const e = ease(t);
     const p = back ? 1 - e : e;
     frame(p);
+    if (t > 0.78) ringFree();
     if (t < 1) raf = requestAnimationFrame(step);
-    else layer.remove();
+    else { layer.remove(); ringFree(); }
   };
   if (typeof window.__flipP === 'number') { frame(window.__flipP); return res; } // só para testes visuais
   frame(back ? 1 : 0);
   raf = requestAnimationFrame(step);
-  setTimeout(() => { cancelAnimationFrame(raf); layer.remove(); }, DUR + 600);
+  setTimeout(() => { cancelAnimationFrame(raf); layer.remove(); ringFree(); }, DUR + 600);
   return res;
 }
