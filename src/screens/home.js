@@ -1,5 +1,9 @@
 import { S, persist } from '../state.js';
 import { h, icon, PENCIL_SVG } from '../ui.js';
+import { soundOn, setSound } from '../sfx.js';
+
+const UNDERLINE = '<svg class="logo-ul" aria-hidden="true" viewBox="0 0 240 16" preserveAspectRatio="none"><path d="M4 10 q12 -12 24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0" fill="none" stroke="#FFD447" stroke-width="6" stroke-linecap="round"/></svg>';
+let introDone = false;
 import { resumeGame, abandonGame } from '../game.js';
 
 export function home(root) {
@@ -11,7 +15,8 @@ export function home(root) {
       h('main', { class: 'screen home' },
         h('div', { class: 'home-hero' },
           h('div', { class: 'home-pencil', html: PENCIL_SVG }),
-          h('h1', { class: 'logo' }, 'Rabisco', h('br'), h('span', { class: 'hl' }, 'Avariado')),
+          h('h1', { class: 'logo' + (introDone ? '' : ' intro'), 'aria-label': 'Rabisco Avariado' }, h('span', { 'aria-hidden': 'true' }, 'Rabisco'), h('br'),
+            h('span', { class: 'hl', 'aria-hidden': 'true' }, 'Avariado'.split('').map((c, i) => h('span', { class: 'lt', style: { '--i': i } }, c)), h('span', { html: UNDERLINE }))),
           h('p', { class: 'lead' }, 'Desenha, passa e vê no que deu.')
         ),
         h('nav', { class: 'stack', 'aria-label': 'Começar' },
@@ -26,11 +31,18 @@ export function home(root) {
             else abandonGame();
           } }, confirmDiscard ? 'Toca outra vez para apagar o jogo' : 'Apagar jogo guardado')
         ),
-        h('p', { class: 'foot' }, 'Sem contas. Só precisas de um nome.')
+        h('div', { class: 'foot-row' },
+          h('p', { class: 'foot' }, 'Sem contas. Só precisas de um nome.'),
+          h('button', { type: 'button', class: 'sound-toggle' + (soundOn() ? ' on' : ''), 'aria-pressed': String(soundOn()), onClick: () => { setSound(!soundOn()); draw(); } },
+            h('span', { html: soundOn()
+              ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 010 6M19 6a8 8 0 010 12"/></svg>'
+              : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>' }),
+            soundOn() ? 'Som ligado' : 'Som desligado'))
       )
     );
   };
   draw();
+  introDone = true;
 }
 
 export function rules(root) {

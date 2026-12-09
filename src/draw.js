@@ -101,8 +101,9 @@ export function chooseAspect() {
 
 /** Área de desenho com toque/caneta. */
 export class DrawingPad {
-  constructor(box, { drawing, onChange }) {
+  constructor(box, { drawing, onChange, adapt = false }) {
     this.box = box;
+    this.adapt = adapt; // folha em branco: a proporção acompanha o espaço disponível
     this.drawing = drawing;
     this.onChange = onChange;
     this.color = COLORS[0][0];
@@ -137,6 +138,7 @@ export class DrawingPad {
     const bw = this.box.clientWidth;
     const bh = this.box.clientHeight;
     if (!bw || !bh) return;
+    if (this.adapt && !this.drawing.strokes.length) this.drawing.aspect = Math.round(Math.max(0.9, Math.min(1.8, bh / bw)) * 100) / 100;
     const a = this.drawing.aspect;
     const w = Math.floor(Math.min(bw, bh / a));
     const h = Math.floor(w * a);

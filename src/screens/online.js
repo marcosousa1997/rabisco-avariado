@@ -1,12 +1,16 @@
 // Modo online: menu, lobby, jogo sincronizado e revelação controlada pelo anfitrião.
 import { S } from '../state.js';
-import { h, icon, fmtTime, PLAYER_COLORS, PENCIL_SVG, codeTiles, podium, confetti } from '../ui.js';
+import { h, icon, fmtTime, PLAYER_COLORS, PENCIL_SVG, codeTiles, avatar, faceFromName, FACES, typewriter, BREAK_SVG, LINK_SVG } from '../ui.js';
 import { flipTo } from '../flip.js';
 import { api, watchRoom, ensureSession, friendly } from '../net.js';
-import { drawCard, stepType, finalHit, pairHit, finalKey, pairKey, catKey, scoreRound } from '../engine.js';
+import { drawCard, stepType, finalHit, pairHit, finalKey, pairKey, catKey, scoreDetail, awardStats, mergeAwardStats } from '../engine.js';
 import { evaluate, statusEl, catRow } from './catcheck.js';
 import { COLORS, DrawingPad, chooseAspect, renderDrawing, replayDrawing } from '../draw.js';
 import { shareBook } from '../share.js';
+import { taskUI } from './drawui.js';
+import { play, buzz } from '../sfx.js';
+import { finaleScreen, pointCards } from './finale.js';
+import { stagePages, verdictStamp } from './stage.js';
 import { keepAwake } from '../wake.js';
 import { SEG } from './setup.js';
 
@@ -182,14 +186,23 @@ function seatNames(st) {
   for (const p of st.players) if (p.seat != null) arr[p.seat] = p.name;
   return arr;
 }
-const colorOf = (i) => PLAYER_COLORS[i % PLAYER_COLORS.length];
-const dot = (p) => h('span', { class: 'dot', style: { background: colorOf(p.color) } }, (p.name[0] || '?').toUpperCase());
+// cor guardada no servidor: < 100 = só a cor (cara tirada do nome); >= 100 = 100 + cara*12 + cor
+const decodeLook = (p) => { const c = p.color || 0; return c >= 100 ? { face: Math.floor((c - 100) / 12) % FACES, ci: (c - 100) % 12 } : { face: faceFromName(p.name), ci: c % 12 }; };
+const lookOf = (p) => { const d = decodeLook(p); return { face: d.face, bg: PLAYER_COLORS[d.ci], ci: d.ci }; };
+function peopleOf(st) {
+  const arr = [];
+  for (const p of st.players) if (p.seat != null) arr[p.seat] = { name: p.name, i: p.seat, uid: p.uid, ...lookOf(p) };
+  for (let i = 0; i < arr.length; i++) if (!arr[i]) arr[i] = { name: '?', i, face: 0, bg: PLAYER_COLORS[i % 12] };
+  return arr;
+}
 
 // ---------------- lobby ----------------
 function lobby(root, ctx, st0) {
   let sig = '';
   let st = st0;
   let firstDraw = true;
+  let optsOpen = false;
+  const known = new Set();
   const draw = () => {
     const top = root.querySelector('main')?.scrollTop ?? 0;
     const r = st.room;
@@ -198,28 +211,47 @@ function lobby(root, ctx, st0) {
     const set = (patch) => { const next = { ...s, ...patch }; next.wordSec = next.drawSec === 0 ? 0 : 40; run(() => api.settings(ctx.code, next)).then(() => ctx.refresh()); };
     const link = inviteLink(ctx.code);
     const hostP = st.players.find((p) => p.uid === r.host);
+    const stickers = st.players.map((p, k) => {
+      const lk = lookOf(p);
+      const mine = p.uid === st.me.uid;
+      const fresh = !known.has(p.uid); known.add(p.uid);
+      const av = avatar(lk.face, lk.bg, 72);
+      const body = [av, h('b', { class: 'st-name' }, p.name),
+        p.uid === r.host ? h('span', { class: 'tag' }, 'anfitrião') : mine ? h('span', { class: 'tag tag-you' }, 'tu') : h('span', { class: 'st-ok' }, p.away ? 'ausente' : 'pronto')];
+      const style = { '--r': [-3, 2, -1, 3, -2, 1][k % 6] + 'deg', '--i': k };
+      return mine
+        ? h('button', { type: 'button', class: 'sticker mine' + (fresh ? ' new' : '') + (p.away ? ' away' : ''), style, 'aria-label': 'Mudar a tua cara',
+            onClick: () => { const d = decodeLook(p); play('pop'); run(() => api.setColor(ctx.code, 100 + ((d.face + 1) % FACES) * 12 + d.ci)).then(() => ctx.refresh()); } }, body)
+        : h('div', { class: 'sticker' + (fresh ? ' new' : '') + (p.away ? ' away' : ''), style }, body);
+    });
+    if (st.players.length < 12) stickers.push(h('button', { type: 'button', class: 'sticker invite', onClick: () => inviteBtn.click() }, h('span', { class: 'inv-plus' }, '+'), h('b', { class: 'st-name' }, 'convidar')));
+    const inviteBtn = h('button', { class: 'btn blue btn-sm', onClick: async () => {
+      if (navigator.share) { try { await navigator.share({ title: 'Rabisco Avariado', text: `Entra na minha sala: ${ctx.code}`, url: link }); return; } catch { /* cancelado */ } }
+      try { await navigator.clipboard.writeText(link); toast('Link copiado'); } catch { toast(link); }
+    } }, 'Enviar convite');
+    const summary = `${s.rounds} ${s.rounds > 1 ? 'rondas' : 'ronda'} · desenho ${s.drawSec ? s.drawSec + ' s' : 'sem limite'} · palpite ${s.guessSec ? s.guessSec + ' s' : 'sem limite'}${s.scoring === 'competitivo' ? ' · com pontos' : ''}${s.short ? ' · livros curtos' : ''}`;
     root.replaceChildren(
-      h('main', { class: 'screen scroll' },
+      h('main', { class: 'screen scroll lobby' },
         h('button', { class: 'back', onClick: async () => { await run(() => api.leave(ctx.code)); leaveToMenu(); } }, icon('back'), 'Sair da sala'),
-        h('div', { class: 'code-card' }, h('p', { class: 'sumline' }, 'Código da sala'), codeTiles(ctx.code, firstDraw)),
-        h('div', { class: 'row' },
-          h('button', { class: 'btn btn-ghost', onClick: async () => {
-            if (navigator.share) { try { await navigator.share({ title: 'Rabisco Avariado', text: `Entra na minha sala: ${ctx.code}`, url: link }); return; } catch { /* cancelado */ } }
-            try { await navigator.clipboard.writeText(link); toast('Link copiado'); } catch { toast(link); }
-          } }, 'Convidar'),
-          h('button', { class: 'btn btn-ghost', onClick: async () => { try { await navigator.clipboard.writeText(ctx.code); toast('Código copiado'); } catch { toast(ctx.code); } } }, 'Copiar código')),
-        h('h2', { class: 'label' }, `Jogadores · ${st.players.length}`),
-        h('ol', { class: 'players cards' }, st.players.map((p) => h('li', { class: 'player' + (p.away ? ' away' : '') }, dot(p), h('span', { class: 'rname' }, p.name), p.uid === r.host && h('span', { class: 'tag' }, 'anfitrião'), p.uid === st.me.uid && h('span', { class: 'tag tag-you' }, 'tu')))),
+        h('h1', { class: 'title sm' }, 'Quem vem rabiscar?'),
+        h('div', { class: 'code-card' }, h('p', { class: 'sumline' }, 'Código da sala'), codeTiles(ctx.code, firstDraw),
+          h('div', { class: 'row' }, inviteBtn,
+            h('button', { class: 'btn btn-ghost btn-sm', onClick: async () => { try { await navigator.clipboard.writeText(ctx.code); toast('Código copiado'); } catch { toast(ctx.code); } } }, 'Copiar código'))),
+        h('div', { class: 'stickers' }, stickers),
+        h('p', { class: 'note' }, 'Toca na tua cara para a mudar.'),
         isHost
-          ? h('div', { class: 'opts' },
-              SEG('Rondas', [[1, '1'], [2, '2'], [3, '3']], s.rounds, (v) => set({ rounds: v })),
-              SEG('Tempo para desenhar', [[45, '45 s'], [60, '60 s'], [90, '90 s'], [0, 'Sem limite']], s.drawSec, (v) => set({ drawSec: v })),
-              SEG('Tempo para o palpite', [[20, '20 s'], [30, '30 s'], [45, '45 s'], [0, 'Sem limite']], s.guessSec, (v) => set({ guessSec: v })),
-              SEG('Pontos', [['off', 'Sem pontos'], ['competitivo', 'Competitivo']], s.scoring === 'competitivo' ? 'competitivo' : 'off', (v) => set({ scoring: v })),
-              h('label', { class: 'toggle' },
-                h('span', { class: 'toggle-text' }, h('b', null, 'Livros curtos'), h('small', null, 'Cada livro passa só por 4 pessoas.')),
-                h('input', { type: 'checkbox', checked: s.short, onChange: (e) => set({ short: e.target.checked }) })))
-          : h('p', { class: 'sumline' }, `${s.rounds} ${s.rounds > 1 ? 'rondas' : 'ronda'} · desenho ${s.drawSec ? s.drawSec + ' s' : 'sem limite'} · palpite ${s.guessSec ? s.guessSec + ' s' : 'sem limite'}${s.scoring === 'competitivo' ? ' · com pontos' : ''}`),
+          ? h('div', { class: 'optbox' + (optsOpen ? ' open' : '') },
+              h('button', { type: 'button', class: 'opt-summary', 'aria-expanded': String(optsOpen), onClick: () => { optsOpen = !optsOpen; draw(); } },
+                h('span', null, h('b', null, 'Opções do jogo'), h('small', null, summary)), h('span', { class: 'chev', 'aria-hidden': 'true' }, optsOpen ? '▲' : '▼')),
+              optsOpen && h('div', { class: 'opts' },
+                SEG('Rondas', [[1, '1'], [2, '2'], [3, '3']], s.rounds, (v) => set({ rounds: v })),
+                SEG('Tempo para desenhar', [[45, '45 s'], [60, '60 s'], [90, '90 s'], [0, 'Sem limite']], s.drawSec, (v) => set({ drawSec: v })),
+                SEG('Tempo para o palpite', [[20, '20 s'], [30, '30 s'], [45, '45 s'], [0, 'Sem limite']], s.guessSec, (v) => set({ guessSec: v })),
+                SEG('Pontos', [['off', 'Sem pontos'], ['competitivo', 'Competitivo']], s.scoring === 'competitivo' ? 'competitivo' : 'off', (v) => set({ scoring: v })),
+                h('label', { class: 'toggle' },
+                  h('span', { class: 'toggle-text' }, h('b', null, 'Livros curtos'), h('small', null, 'Cada livro passa só por 4 pessoas.')),
+                  h('input', { type: 'checkbox', checked: s.short, onChange: (e) => set({ short: e.target.checked }) }))))
+          : h('p', { class: 'sumline' }, summary),
         h('div', { class: 'grow' }),
         h('div', { class: 'sticky-bottom' },
           isHost
@@ -230,9 +262,10 @@ function lobby(root, ctx, st0) {
       )
     );
     root.querySelector('main').scrollTop = top;
+    if (!firstDraw && root.querySelector('.sticker.new')) play('pop');
     firstDraw = false;
   };
-  const sigOf = (s) => JSON.stringify([s.room.host, s.room.settings, s.players.map((p) => [p.uid, p.name, p.away])]);
+  const sigOf = (s) => JSON.stringify([s.room.host, s.room.settings, s.players.map((p) => [p.uid, p.name, p.away, p.color])]);
   sig = sigOf(st); draw();
   return { update(s) { st = s; const n = sigOf(s); if (n !== sig) { sig = n; draw(); } } };
 }
@@ -256,7 +289,7 @@ function waiting(root, ctx, st0) {
     const done = new Set(st.done || []);
     const missing = players.filter((p) => !done.has(p.uid));
     info.textContent = `${players.length - missing.length} de ${players.length} entregaram`;
-    list.replaceChildren(...missing.map((p) => h('li', { class: p.away ? 'away' : '' }, p.name + (p.away ? ' (ausente)' : ''))));
+    list.replaceChildren(...missing.map((p) => { const lk = lookOf(p); return h('li', { class: p.away ? 'away' : '' }, avatar(lk.face, lk.bg, 26), p.name + (p.away ? ' (ausente)' : '')); }));
     const hostP = st.players.find((p) => p.uid === r.host);
     actions.replaceChildren(...[
       ctx.host && h('button', { class: 'btn btn-ghost', onClick: async () => { await run(() => api.advance(ctx.code, r.step)); ctx.refresh(); } }, 'Avançar para todos'),
@@ -283,6 +316,7 @@ function wordScreen(root, ctx, st0) {
   let st = st0;
   let card = st.task.card;
   if (!card) { card = drawCard(); run(() => api.setCard(ctx.code, card)); }
+  let dealt = false;
   let picked = 0, extra = '', done = false, confirmed = false;
   const timeEl = h('span', { class: 'time' });
   let confirm;
@@ -323,7 +357,7 @@ function wordScreen(root, ctx, st0) {
         h('p', { class: 'lead sm' }, 'Ninguém a vê até ao fim. É a primeira página do teu livro.'),
         h('div', { class: 'card' },
           h('div', { class: 'card-head' }, h('span', { class: 'hand' }, 'O teu cartão')),
-          h('div', { class: 'opts-col', role: 'radiogroup', 'aria-label': 'Opções do cartão' },
+          h('div', { class: 'opts-col' + (dealt ? '' : ' deal'), role: 'radiogroup', 'aria-label': 'Opções do cartão' },
             card.map((o, i) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(i === picked), class: 'opt' + (i === picked ? ' on' : '') + (o.kind !== 'word' ? ' bonus' : ''), onClick: () => { picked = i; extra = ''; confirmed = false; draw(); } },
               h('span', { class: 'opt-label' }, o.kind === 'word' ? o.cat : o.kind === 'cat' ? 'Bónus · categoria' : 'Bónus · palavra livre'),
               h('span', { class: 'hand opt-text' }, o.text)))),
@@ -335,6 +369,7 @@ function wordScreen(root, ctx, st0) {
       )
     );
     root.querySelector('main').scrollTop = top;
+    if (!dealt) { dealt = true; play('flip'); }
     refresh();
     if (needs) root.querySelector('#extra')?.focus();
   };
@@ -367,17 +402,23 @@ function taskScreen(root, ctx, st0) {
     finished = false; if (!auto) toast('Sem ligação. Tenta outra vez.');
   };
 
-  const total = (type === 'draw' ? r.settings.drawSec : r.settings.guessSec) * 1000;
-  const unlimited = !r.deadline;
-  const timeEl = h('span', { class: 'time', role: 'timer', 'aria-label': 'Tempo restante' });
-  const timeEl2 = h('span', { class: 'time' });
-  const bar = h('i');
+  const total = r.deadline ? (type === 'draw' ? r.settings.drawSec : r.settings.guessSec) * 1000 : 0;
+  if (type === 'draw' && !drawing) drawing = { aspect: 1.3, strokes: [] };
+  const ui = taskUI({
+    type, total,
+    stepLabel: `passo ${step + 1} de ${r.steps}`,
+    word: input.text || '…', drawing, input, text,
+    onChange: () => { dirty = true; },
+    onText: (t) => { text = t; dirty = true; },
+    onDone: (auto) => finish(auto)
+  });
+  root.replaceChildren(ui.screen);
+  ui.mount();
+  cleanups.push(() => ui.destroy());
   const tick = () => {
-    if (unlimited) return;
+    if (!r.deadline) return;
     const left = ctx.deadlineMs() - ctx.nowMs();
-    const s = Math.ceil(left / 1000);
-    for (const el of [timeEl, timeEl2]) { el.textContent = fmtTime(s); el.classList.toggle('low', s <= 10); }
-    bar.style.width = Math.max(0, Math.min(100, (left / (total || 1)) * 100)) + '%';
+    ui.setLeft(left);
     if (left <= 0) finish(true);
   };
   const iv = setInterval(tick, 250); cleanups.push(() => clearInterval(iv));
@@ -385,60 +426,6 @@ function taskScreen(root, ctx, st0) {
   document.addEventListener('visibilitychange', onVis); cleanups.push(() => document.removeEventListener('visibilitychange', onVis));
   const sv = setInterval(saveDraft, 3000); cleanups.push(() => clearInterval(sv));
   window.addEventListener('pagehide', saveDraft); cleanups.push(() => window.removeEventListener('pagehide', saveDraft));
-
-  const header = h('div', { class: 'task-head' },
-    h('div', { class: 'topbar' }, h('span', null, `Passo ${step + 1} de ${r.steps}`), unlimited ? h('span', { class: 'clock calm' }, 'Sem limite de tempo') : h('span', { class: 'clock' }, icon('clock'), timeEl)),
-    !unlimited && h('div', { class: 'progress' }, bar));
-
-  if (type === 'draw') {
-    if (!drawing) drawing = { aspect: chooseAspect(), strokes: [] };
-    const word = input.text || '…';
-    const box = h('div', { class: 'pad-box' });
-    let isFull = false;
-    const screen = h('main', { class: 'screen task' });
-    const fsBtn = h('button', { class: 'icon-btn', 'aria-label': 'Ecrã completo', onClick: () => { isFull = !isFull; screen.classList.toggle('full', isFull); fsBtn.innerHTML = ''; fsBtn.append(icon(isFull ? 'shrink' : 'expand')); fsBtn.setAttribute('aria-label', isFull ? 'Sair do ecrã completo' : 'Ecrã completo'); } }, icon('expand'));
-    const swatches = COLORS.map(([hex, label], i) => h('button', { type: 'button', class: 'swatch' + (i === 0 ? ' on' : ''), style: { background: hex }, 'aria-label': label, 'aria-pressed': String(i === 0),
-      onClick: () => { pad.setColor(hex); setTool('pen'); swatches.forEach((s, j) => { s.classList.toggle('on', j === i); s.setAttribute('aria-pressed', String(j === i)); }); } }));
-    const penB = h('button', { type: 'button', class: 'tool on', 'aria-label': 'Lápis', 'aria-pressed': 'true', onClick: () => setTool('pen') }, icon('pen'));
-    const eraB = h('button', { type: 'button', class: 'tool', 'aria-label': 'Borracha', 'aria-pressed': 'false', onClick: () => setTool('eraser') }, icon('eraser'));
-    const thinB = h('button', { type: 'button', class: 'tool on', 'aria-label': 'Traço fino', 'aria-pressed': 'true', onClick: () => setWide(false) }, h('i', { class: 'dot-s' }));
-    const thickB = h('button', { type: 'button', class: 'tool', 'aria-label': 'Traço grosso', 'aria-pressed': 'false', onClick: () => setWide(true) }, h('i', { class: 'dot-l' }));
-    function setTool(t) { pad.setEraser(t === 'eraser'); penB.classList.toggle('on', t === 'pen'); eraB.classList.toggle('on', t === 'eraser'); penB.setAttribute('aria-pressed', String(t === 'pen')); eraB.setAttribute('aria-pressed', String(t === 'eraser')); }
-    function setWide(w) { pad.setWide(w); thinB.classList.toggle('on', !w); thickB.classList.toggle('on', w); thinB.setAttribute('aria-pressed', String(!w)); thickB.setAttribute('aria-pressed', String(w)); }
-    const toolbar = h('div', { class: 'toolbar' },
-      h('div', { class: 'swatches' }, swatches),
-      h('div', { class: 'tools' }, penB, eraB, h('span', { class: 'sep' }), thinB, thickB, h('span', { class: 'grow' }),
-        h('button', { type: 'button', class: 'tool', 'aria-label': 'Desfazer', onClick: () => pad.undo() }, icon('undo')),
-        h('button', { type: 'button', class: 'tool', 'aria-label': 'Limpar tudo', onClick: () => pad.clear() }, icon('trash'))));
-    screen.append(header,
-      h('div', { class: 'wordrow' }, h('span', { class: 'muted' }, 'Desenha:'), h('span', { class: 'hand word-hl' }, word), fsBtn),
-      h('div', { class: 'fullbar' },
-        h('button', { class: 'icon-btn', 'aria-label': 'Sair do ecrã completo', onClick: () => fsBtn.click() }, icon('shrink')),
-        h('span', { class: 'hand word-hl' }, word), h('span', { class: 'grow' }), !unlimited && timeEl2,
-        h('button', { class: 'chip-done', onClick: () => finish(false) }, 'Já está')),
-      box, toolbar, h('button', { class: 'btn blue', onClick: () => finish(false) }, 'Já está'));
-    root.replaceChildren(screen);
-    pad = new DrawingPad(box, { drawing, onChange: () => { dirty = true; } });
-    cleanups.push(() => pad.destroy());
-  } else {
-    const dr = input.strokes ? input : { aspect: 1, strokes: [] };
-    const box = h('div', { class: 'pad-box view' });
-    const canvas = h('canvas', { role: 'img', 'aria-label': 'Desenho de outro jogador' });
-    const frame = h('div', { class: 'pad-frame' }, canvas);
-    box.append(frame);
-    const inp = h('input', { id: 'palpite', class: 'input big', type: 'text', maxlength: 30, autocomplete: 'off', autocapitalize: 'sentences', placeholder: 'Escreve o teu palpite', value: text,
-      onInput: (e) => { text = e.target.value; dirty = true; }, onKeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); finish(false); } } });
-    root.replaceChildren(h('main', { class: 'screen task guess' }, header, h('h1', { class: 'title sm' }, 'O que é isto?'), box,
-      h('div', { class: 'field' }, h('label', { class: 'label', for: 'palpite' }, 'O teu palpite'), inp),
-      h('button', { class: 'btn', onClick: () => finish(false) }, 'Entregar palpite')));
-    const fit = () => {
-      const bw = box.clientWidth, bh = box.clientHeight; if (!bw || !bh) return;
-      const w = Math.floor(Math.min(bw, bh / dr.aspect));
-      frame.style.width = w + 'px'; frame.style.height = Math.floor(w * dr.aspect) + 'px';
-      renderDrawing(canvas, dr, w);
-    };
-    const ro = new ResizeObserver(fit); ro.observe(box); fit(); cleanups.push(() => ro.disconnect());
-  }
   tick();
   return { update(s) { st = s; }, destroy() { saveDraft(); cleanups.forEach((f) => f()); } };
 }
@@ -460,6 +447,7 @@ function buildBooks(st) {
 
 function revealScreen(root, ctx, st0) {
   let st = st0, sig = '';
+  const lastReacts = {};
   let cancels = [];
   const draw = () => {
     cancels.forEach((f) => f()); cancels = [];
@@ -478,39 +466,25 @@ function revealScreen(root, ctx, st0) {
     const shown = Math.min(shown0, pages.length);
     const all = shown >= pages.length;
     const owner = names[bi];
-    const label = (pg) => { const who = names[pg.by] ?? '?'; const a = pg.auto ? ' (ausente)' : ''; return pg.type === 'word' ? `Palavra secreta de ${who}${a}` : pg.type === 'draw' ? `${who} desenhou${a}` : `${who} adivinhou${a}`; };
-    const list = h('ol', { class: 'pages' }, pages.slice(0, shown).map((pg, i) => {
-      const latest = i === shown - 1;
-      const li = h('li', { class: 'page' + (pg.type === 'word' ? ' is-word' : '') + (latest && i > 0 ? ' latest' : '') }, h('span', { class: 'page-label' }, label(pg)));
-      if (pg.type === 'draw') {
-        if (!pg.drawing.strokes.length) li.append(h('p', { class: 'empty' }, '(sem desenho)'));
-        else {
-          const canvas = h('canvas', { role: 'img', 'aria-label': `Desenho de ${names[pg.by]}` });
-          const frame = h('div', { class: 'pad-frame reveal-frame' }, canvas);
-          li.append(frame);
-          requestAnimationFrame(() => {
-            const maxH = (li.closest('.pages')?.clientHeight || 520) - 70;
-            const w = Math.max(140, Math.min(li.clientWidth - 28, 340, maxH / pg.drawing.aspect)) || 300;
-            frame.style.width = w + 'px'; frame.style.height = Math.round(w * pg.drawing.aspect) + 'px';
-            if (latest) cancels.push(replayDrawing(canvas, pg.drawing, w)); else renderDrawing(canvas, pg.drawing, w);
-          });
-        }
-      } else {
-        li.append(pg.text ? h('p', { class: 'hand page-text' }, pg.text) : h('p', { class: 'empty' }, '(sem palpite)'));
-        if (pg.type === 'word') li.append(catRow(book, judge, isHost, (v) => run(() => api.mark(ctx.code, catKey(book), v)).then(() => ctx.refresh())) || '');
-        if (mode === 'competitivo' && pg.type === 'guess' && i >= 2) {
-          const { auto, hit } = pairHit(book, i, judge);
-          const key = pairKey(book, i);
-          const flip = () => run(() => api.mark(ctx.code, key, !hit)).then(() => ctx.refresh());
-          li.append(isHost
-            ? h('div', { class: 'seg seg-sm', role: 'radiogroup', 'aria-label': 'Este palpite conta como certo?' },
-                h('button', { type: 'button', role: 'radio', 'aria-checked': String(hit), class: hit ? 'on' : '', onClick: () => { if (!hit) flip(); } }, 'Certo'),
-                h('button', { type: 'button', role: 'radio', 'aria-checked': String(!hit), class: !hit ? 'on' : '', onClick: () => { if (hit) flip(); } }, 'Errado'))
-            : h('p', { class: 'sumline' }, hit ? 'Contou como certo' : 'Não contou'));
-          void auto;
-        }
-      }
-      return li;
+    const animKey = `O:${ctx.code}:${r.round}:${bi}`;
+    const { list, cancels: c1 } = stagePages({
+      book, shown, judge, animKey,
+      name: (i) => names[i] ?? '?',
+      competitive: mode === 'competitivo',
+      onPair: isHost ? (key, auto, hit) => run(() => api.mark(ctx.code, key, !hit)).then(() => ctx.refresh()) : null,
+      catEl: catRow(book, judge, isHost, (v) => run(() => api.mark(ctx.code, catKey(book), v)).then(() => ctx.refresh()))
+    });
+    cancels.push(...c1);
+    // reações (cada pessoa no seu telemóvel)
+    const rx = (r.reactions || {})[bi] || {};
+    const reacts = h('div', { class: 'reacts', role: 'group', 'aria-label': 'Reações' }, [['hah', 'Hahaha'], ['gen', 'Génio'], ['que', 'O quê?!']].map(([k, lab]) => {
+      const who = Object.keys(rx[k] || {});
+      const mine = who.includes(st.me.uid);
+      const prev = lastReacts[`${bi}:${k}`] ?? who.length;
+      lastReacts[`${bi}:${k}`] = who.length;
+      const b2 = h('button', { type: 'button', class: 'react react-' + k + (mine ? ' on' : '') + (who.length > prev ? ' bump' : ''), 'aria-pressed': String(mine),
+        onClick: () => { play('pop'); run(() => api.react(ctx.code, bi, k)).then(() => ctx.refresh()); } }, lab, who.length ? h('b', null, who.length) : null);
+      return b2;
     }));
 
     let footer;
@@ -523,87 +497,116 @@ function revealScreen(root, ctx, st0) {
       const { auto: autoHit, hit } = finalHit(book, judge);
       const overridden = hit !== autoHit;
       const lastBook = bi + 1 >= n;
+      const lastRound = r.round >= (r.settings.rounds || 1);
       const shareBtn = h('button', { class: 'btn btn-ghost', onClick: async () => { shareBtn.disabled = true; try { await shareBook(book, names); } finally { shareBtn.disabled = false; } } }, 'Partilhar imagem');
       footer = h('div', { class: 'verdict' },
-        h('p', { class: 'result ' + (hit ? 'hit' : 'miss') }, hit ? (overridden ? 'Aceite pelo grupo: chegou à palavra!' : 'Chegou à palavra certa!') : `A palavra mudou de “${pages[0].text}” para “${last.text || '…'}”.`),
+        verdictStamp({ hit, overridden, from: pages[0].text, to: last.text, animKey, root }),
+        reacts,
         isHost && last.text && h('button', { class: 'btn btn-text', onClick: () => run(() => api.mark(ctx.code, finalKey(book), !hit)).then(() => ctx.refresh()) }, hit ? 'Afinal não conta' : 'Aceitar como certo (o grupo concorda)'),
-        h('div', { class: 'row' }, shareBtn, isHost ? h('button', { class: 'btn', onClick: () => setRev((bi + 1) * 100 + 1) }, lastBook ? 'Ver pontos' : 'Próximo livro') : h('p', { class: 'sumline' }, 'À espera do anfitrião…')),
+        h('div', { class: 'row' }, shareBtn, isHost
+          ? h('button', { class: 'btn', onClick: async () => {
+              if (lastBook && lastRound) { await saveRound(ctx, st, books); run(() => api.next(ctx.code)).then(() => ctx.refresh()); }
+              else setRev((bi + 1) * 100 + 1);
+            } }, lastBook ? (lastRound ? 'Ver resultados' : (mode === 'competitivo' ? 'Ver pontos' : 'Fim da ronda')) : 'Próximo livro')
+          : h('p', { class: 'sumline' }, 'À espera do anfitrião…')),
         takeBtn);
     }
     root.replaceChildren(h('main', { class: 'screen reveal' },
       h('div', { class: 'topbar' }, h('span', null, `Livro ${bi + 1} de ${n}`), h('span', null, `Ronda ${r.round} de ${r.settings.rounds || 1}`)),
-      h('h1', { class: 'title sm' }, `A palavra de ${owner}`), list, footer));
+      h('h1', { class: 'title sm' }, `O livro de ${owner}`), list, footer));
     requestAnimationFrame(() => list.querySelector('.latest')?.scrollIntoView({ block: 'nearest' }));
   };
-  const sigOf = (s) => JSON.stringify([s.room.reveal_book, s.room.marks, s.room.scores, s.room.host, s.players.map((p) => [p.uid, p.away]), (s.entries || []).length]);
+  const sigOf = (s) => JSON.stringify([s.room.reveal_book, s.room.marks, s.room.scores, s.room.reactions, s.room.host, s.players.map((p) => [p.uid, p.away]), (s.entries || []).length]);
   sig = sigOf(st); draw();
   return { update(s) { st = s; const n = sigOf(s); if (n !== sig) { sig = n; draw(); } }, destroy() { cancels.forEach((f) => f()); } };
 }
 
-function roundPoints(st, books) {
+function roundDetail(st, books) {
   if (st.room.settings.scoring !== 'competitivo') return null;
-  return scoreRound({ books }, st.room.n, { mode: 'competitivo', judge: st.room.marks || {} });
+  return scoreDetail({ books }, st.room.n, { mode: 'competitivo', judge: st.room.marks || {} });
 }
+const sumDetail = (d) => d.map((l) => l.reduce((t, x) => t + x.pts, 0));
 
-let savingRound = null;
+// Chaves em `scores`: "<ronda>" = pontos por lugar; "<1000+ronda>" = dados dos prémios dessa ronda.
+const STATS = 1000;
 function totalsFrom(scores, n) {
   const tot = new Array(n).fill(0);
-  for (const pts of Object.values(scores || {})) pts.forEach((v, i) => { if (i < n) tot[i] += v || 0; });
+  for (const [k, pts] of Object.entries(scores || {})) {
+    if (+k >= STATS || !Array.isArray(pts)) continue;
+    pts.forEach((v, i) => { if (i < n) tot[i] += v || 0; });
+  }
   return tot;
+}
+function statsOfRound(st, books) {
+  const s = awardStats([{ round: { books }, judge: st.room.marks || {} }], st.room.n);
+  return { drawHits: s.drawHits, guessHits: s.guessHits, worst: s.worst };
+}
+/** O anfitrião guarda no servidor os pontos e os dados dos prémios da ronda atual (idempotente). */
+let savingRound = null;
+async function saveRound(ctx, st, books) {
+  if (!ctx.host) return;
+  const r = st.room, saved = r.scores || {};
+  const d = roundDetail(st, books);
+  const jobs = [];
+  if (d) { const pts = sumDetail(d); if (JSON.stringify(saved[r.round]) !== JSON.stringify(pts)) jobs.push([r.round, pts]); }
+  const stt = statsOfRound(st, books);
+  if (JSON.stringify(saved[STATS + r.round]) !== JSON.stringify(stt)) jobs.push([STATS + r.round, stt]);
+  const key = ctx.code + ':' + JSON.stringify(jobs);
+  if (!jobs.length || savingRound === key) return;
+  savingRound = key;
+  for (const [k, v] of jobs) await run(() => api.saveScores(ctx.code, k, v));
 }
 
 function scoresView(root, ctx, st, books) {
-  const r = st.room, names = ctx.names(), isHost = ctx.host;
-  const pts = roundPoints(st, books);
+  const r = st.room, isHost = ctx.host;
+  const people = peopleOf(st);
+  const d = roundDetail(st, books);
+  saveRound(ctx, st, books).then(() => {});
   const saved = r.scores || {};
-  // O anfitrião guarda os pontos desta ronda no servidor; os outros leem de lá.
-  if (pts && isHost && JSON.stringify(saved[r.round]) !== JSON.stringify(pts) && savingRound !== r.round + ':' + JSON.stringify(pts)) {
-    savingRound = r.round + ':' + JSON.stringify(pts);
-    run(() => api.saveScores(ctx.code, r.round, pts)).then(() => ctx.refresh());
-  }
-  const totals = totalsFrom(pts ? { ...saved, [r.round]: pts } : saved, names.length);
-  const last = r.round >= (r.settings.rounds || 1);
   const on = r.settings.scoring === 'competitivo';
-  const roundPts = pts || saved[r.round] || [];
-  const order = names.map((name, i) => ({ name, i, total: totals[i], pts: roundPts[i] ?? 0 })).sort((a, b) => b.total - a.total || a.i - b.i);
-  const top = order[0]?.total ?? 0;
-  root.replaceChildren(h('main', { class: 'screen scroll' },
-    h('div', { class: 'topbar' }, h('span', null, last ? 'Fim do jogo' : `Fim da ronda ${r.round} de ${r.settings.rounds}`)),
-    h('h1', { class: 'title' }, on ? (last ? 'Pontos finais' : 'Pontos') : 'Boa jogada!'),
-    on ? h('ol', { class: 'ranking' }, order.map((p, pos) => h('li', { class: 'rank' + (p.total === top && top > 0 ? ' lead' : '') },
-        h('span', { class: 'pos' }, 1 + order.filter((q) => q.total > p.total).length), h('span', { class: 'dot', style: { background: colorOf(p.i) } }, (p.name[0] || '?').toUpperCase()),
-        h('span', { class: 'rname' }, p.name), h('span', { class: 'rpts' }, p.pts ? `+${p.pts}` : ''), h('span', { class: 'rtotal' }, p.total))))
-       : h('p', { class: 'lead' }, 'Sem pontos desta vez. Os melhores livros ficam na memória.'),
+  const pts = d ? sumDetail(d) : null;
+  const totals = totalsFrom(pts ? { ...saved, [r.round]: pts } : saved, people.length);
+  const key = `S:${ctx.code}:${r.round}`;
+  const first = !scoresDrawn.has(key); scoresDrawn.add(key);
+  root.replaceChildren(h('main', { class: 'screen scroll' + (first ? '' : ' still') },
+    h('div', { class: 'topbar' }, h('span', null, `Fim da ronda ${r.round} de ${r.settings.rounds}`)),
+    h('h1', { class: 'title' }, on ? 'Quem pontuou?' : 'Boa jogada!'),
+    on ? pointCards(people, d || people.map(() => []), totals, first) : h('p', { class: 'lead' }, 'Sem pontos desta vez. Os melhores livros ficam na memória.'),
     h('div', { class: 'grow' }),
     h('div', { class: 'sticky-bottom' }, isHost
-      ? [h('button', { class: 'btn', onClick: () => run(() => api.next(ctx.code)).then(() => ctx.refresh()) }, last ? 'Terminar' : 'Próxima ronda'),
+      ? [h('button', { class: 'btn', onClick: async () => { await saveRound(ctx, st, books); run(() => api.next(ctx.code)).then(() => ctx.refresh()); } }, `Ronda ${r.round + 1} →`),
          h('button', { class: 'btn btn-text', onClick: () => run(() => api.setReveal(ctx.code, 1)).then(() => ctx.refresh()) }, 'Rever os livros')]
       : h('p', { class: 'note' }, 'À espera do anfitrião…'))));
 }
+const scoresDrawn = new Set();
 
 // ---------------- fim ----------------
 function endScreen(root, ctx, st0) {
-  let st = st0;
+  let st = st0, sig = '';
   const draw = () => {
-    const names = ctx.names();
-    const totals = totalsFrom(st.room.scores, names.length);
-    const on = st.room.settings.scoring === 'competitivo';
-    const order = names.map((name, i) => ({ name, i, total: totals[i] })).sort((a, b) => b.total - a.total || a.i - b.i);
-    const top = order[0]?.total ?? 0;
-    root.replaceChildren(h('main', { class: 'screen scroll' },
-      h('div', { class: 'topbar' }, h('span', null, 'Fim do jogo')),
-      h('h1', { class: 'title' }, on ? 'Fim de jogo!' : 'Obrigado por jogarem!'),
-      on && top > 0 && order.length > 1 && podium(order, colorOf),
-      on && h('ol', { class: 'ranking' }, order.map((p, pos) => h('li', { class: 'rank' + (p.total === top && top > 0 ? ' lead' : '') },
-        h('span', { class: 'pos' }, 1 + order.filter((q) => q.total > p.total).length), h('span', { class: 'dot', style: { background: colorOf(p.i) } }, (p.name[0] || '?').toUpperCase()),
-        h('span', { class: 'rname' }, p.name), h('span', { class: 'rtotal' }, p.total)))),
-      h('div', { class: 'grow' }),
-      h('div', { class: 'sticky-bottom' },
-        ctx.host && h('button', { class: 'btn', onClick: () => { run(() => api.reset(ctx.code)).then(() => ctx.refresh()); } }, 'Jogar outra vez com os mesmos'),
-        !ctx.host && h('p', { class: 'note' }, 'O anfitrião pode começar nova partida.'),
-        h('button', { class: 'btn btn-ghost', onClick: () => leaveToMenu() }, 'Sair para o início'))));
+    const r = st.room;
+    const people = peopleOf(st);
+    const n = people.length;
+    const books = buildBooks(st);
+    const saved = r.scores || {};
+    const on = r.settings.scoring === 'competitivo';
+    // pontos e prémios: rondas anteriores vêm do servidor; a última calcula-se aqui se ainda não estiver guardada
+    const d = roundDetail(st, books);
+    const all = { ...saved };
+    if (d && !Array.isArray(all[r.round])) all[r.round] = sumDetail(d);
+    if (!all[STATS + r.round]) all[STATS + r.round] = statsOfRound(st, books);
+    const stats = mergeAwardStats(Object.entries(all).filter(([k]) => +k >= STATS).map(([, v]) => v), n);
+    finaleScreen(root, {
+      people, who: (i) => people[i] || { name: '?', face: 0, bg: '#ccc' },
+      totals: on ? totalsFrom(all, n) : null,
+      stats,
+      buttons: [
+        ctx.host ? h('button', { class: 'btn', onClick: () => { run(() => api.reset(ctx.code)).then(() => ctx.refresh()); } }, 'Jogar outra vez com os mesmos')
+          : h('p', { class: 'note' }, 'O anfitrião pode começar nova partida.'),
+        h('button', { class: 'btn btn-ghost', onClick: () => leaveToMenu() }, 'Sair para o início')]
+    });
   };
-  draw();
-  if (st.room.settings.scoring === 'competitivo') confetti(root);
-  return { update(s) { st = s; draw(); } };
+  const sigOf = (s) => JSON.stringify([s.room.scores, s.room.host, s.players.map((p) => [p.uid, p.color])]);
+  sig = sigOf(st); draw();
+  return { update(s) { st = s; const n2 = sigOf(s); if (n2 !== sig) { sig = n2; } } };
 }

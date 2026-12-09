@@ -1,8 +1,8 @@
 import { S } from '../state.js';
 import { h } from '../ui.js';
+import { stagePages, verdictStamp } from './stage.js';
 import { revealNext, nextBook, setVote, toggleJudge } from '../game.js';
-import { renderDrawing, replayDrawing } from '../draw.js';
-import { finalHit, pairHit, finalKey, pairKey, catKey } from '../engine.js';
+import { finalHit, finalKey, catKey } from '../engine.js';
 import { catRow } from './catcheck.js';
 import { shareBook } from '../share.js';
 import { keepAwake } from '../wake.js';
@@ -18,42 +18,15 @@ export function reveal(root) {
   const all = shown >= pages.length;
   const owner = g.players[book.owner];
   const cancels = [];
-
-  const label = (pg) => (pg.type === 'word' ? `Palavra secreta de ${g.players[pg.by]}` : pg.type === 'draw' ? `${g.players[pg.by]} desenhou` : `${g.players[pg.by]} adivinhou`);
-
-  const list = h('ol', { class: 'pages' },
-    pages.slice(0, shown).map((pg, i) => {
-      const latest = i === shown - 1;
-      const li = h('li', { class: 'page' + (pg.type === 'word' ? ' is-word' : '') + (latest && i > 0 ? ' latest' : '') }, h('span', { class: 'page-label' }, label(pg)));
-      if (pg.type === 'draw') {
-        if (!pg.drawing.strokes.length) li.append(h('p', { class: 'empty' }, '(sem desenho)'));
-        else {
-          const canvas = h('canvas', { role: 'img', 'aria-label': `Desenho de ${g.players[pg.by]}` });
-          const frame = h('div', { class: 'pad-frame reveal-frame' }, canvas);
-          li.append(frame);
-          requestAnimationFrame(() => {
-            const maxH = (li.closest('.pages')?.clientHeight || 520) - 70;
-            const w = Math.max(140, Math.min(li.clientWidth - 28, 340, maxH / pg.drawing.aspect)) || 300;
-            frame.style.width = w + 'px'; frame.style.height = Math.round(w * pg.drawing.aspect) + 'px';
-            if (latest) cancels.push(replayDrawing(canvas, pg.drawing, w));
-            else renderDrawing(canvas, pg.drawing, w);
-          });
-        }
-      } else {
-        li.append(pg.text ? h('p', { class: 'hand page-text' }, pg.text) : h('p', { class: 'empty' }, '(sem palpite)'));
-        if (pg.type === 'word') li.append(catRow(book, g.judge, true, () => toggleJudge(catKey(book), true)) || '');
-        // Competitivo: o grupo decide se este palpite contou como certo
-        if (g.settings.scoring === 'competitivo' && pg.type === 'guess' && i >= 2) {
-          const { auto, hit } = pairHit(book, i, g.judge);
-          const key = pairKey(book, i);
-          li.append(h('div', { class: 'seg seg-sm', role: 'radiogroup', 'aria-label': 'Este palpite conta como certo?' },
-            h('button', { type: 'button', role: 'radio', 'aria-checked': String(hit), class: hit ? 'on' : '', onClick: () => { if (!hit) toggleJudge(key, auto); } }, 'Certo'),
-            h('button', { type: 'button', role: 'radio', 'aria-checked': String(!hit), class: !hit ? 'on' : '', onClick: () => { if (hit) toggleJudge(key, auto); } }, 'Errado')));
-        }
-      }
-      return li;
-    })
-  );
+  const animKey = `L:${g.roundNo}:${bi}:${g.players.join('|')}`;
+  const { list, cancels: c1 } = stagePages({
+    book, shown, judge: g.judge, animKey,
+    name: (i) => g.players[i],
+    competitive: g.settings.scoring === 'competitivo',
+    onPair: (key, auto) => toggleJudge(key, auto),
+    catEl: catRow(book, g.judge, true, () => toggleJudge(catKey(book), true))
+  });
+  cancels.push(...c1);
 
   let footer;
   if (!all) {
@@ -73,8 +46,7 @@ export function reveal(root) {
     const shareBtn = h('button', { class: 'btn btn-ghost', onClick: async () => { shareBtn.disabled = true; try { await shareBook(book, g.players); } finally { shareBtn.disabled = false; } } }, 'Partilhar imagem');
     const lastBook = bi + 1 >= g.round.books.length;
     footer = h('div', { class: 'verdict' },
-      h('p', { class: 'result ' + (hit ? 'hit' : 'miss') },
-        hit ? (overridden ? 'Aceite pelo grupo: chegou à palavra!' : 'Chegou à palavra certa!') : `A palavra mudou de “${pages[0].text}” para “${last.text || '…'}”.`),
+      verdictStamp({ hit, overridden, from: pages[0].text, to: last.text, animKey, root }),
       last.text && h('button', { class: 'btn btn-text', onClick: () => toggleJudge(finalKey(book), autoHit) },
         hit ? 'Afinal não conta' : 'Aceitar como certo (o grupo concorda)'),
       g.settings.scoring === 'amigavel' && h('div', { class: 'votes' },
@@ -87,7 +59,7 @@ export function reveal(root) {
   root.replaceChildren(
     h('main', { class: 'screen reveal' },
       h('div', { class: 'topbar' }, h('span', null, `Livro ${bi + 1} de ${n}`), h('span', null, `Ronda ${g.roundNo} de ${g.settings.rounds}`)),
-      h('h1', { class: 'title sm' }, `A palavra de ${owner}`),
+      h('h1', { class: 'title sm' }, `O livro de ${owner}`),
       list,
       footer
     )

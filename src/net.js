@@ -58,6 +58,8 @@ export const api = {
   reset: (code) => rpc('rb_reset', { p_code: code }),
   saveScores: (code, round, pts) => rpc('rb_save_scores', { p_code: code, p_round: round, p_pts: pts }),
   takeHost: (code) => rpc('rb_take_host', { p_code: code }),
+  react: (code, book, kind) => rpc('rb_react', { p_code: code, p_book: book, p_kind: kind }),
+  setColor: (code, color) => rpc('rb_set_color', { p_code: code, p_color: color }),
   state: (code) => rpc('rb_state', { p_code: code })
 };
 

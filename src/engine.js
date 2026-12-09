@@ -196,28 +196,93 @@ export function pairHit(book, i, judge) {
  *  - 'amigavel': só o ponto do dono pela palavra certa; o resto vem de `votes`
  *    ({ [owner]: { drawing: jogador|null, guess: jogador|null } }).
  */
-export function scoreRound(round, n, { mode = 'amigavel', votes = {}, judge = {} } = {}) {
-  const pts = new Array(n).fill(0);
+export function scoreRound(round, n, opts = {}) {
+  return scoreDetail(round, n, opts).map((list) => list.reduce((t, r) => t + r.pts, 0));
+}
+
+/**
+ * Igual a scoreRound, mas diz de onde vem cada ponto: para cada jogador, uma lista de
+ * { kind: 'final'|'guess'|'draw'|'vote-draw'|'vote-guess', book: dono do livro, pts }.
+ */
+export function scoreDetail(round, n, { mode = 'amigavel', votes = {}, judge = {} } = {}) {
+  const out = Array.from({ length: n }, () => []);
+  const add = (p, kind, book) => { if (p >= 0 && p < n) out[p].push({ kind, book, pts: 1 }); };
   for (const book of round.books) {
     const pages = book.pages;
     if (pages.length < 2) continue;
-    if (finalHit(book, judge).hit && catHit(book, judge) !== false) pts[book.owner] += 1;
+    if (finalHit(book, judge).hit && catHit(book, judge) !== false) add(book.owner, 'final', book.owner);
     if (mode === 'competitivo') {
       for (let i = 2; i < pages.length; i++) {
         const p = pages[i];
         if (p.type !== 'guess') continue;
         if (pairHit(book, i, judge).hit) {
-          pts[p.by] += 1;
-          pts[pages[i - 1].by] += 1;
+          add(p.by, 'guess', book.owner);
+          add(pages[i - 1].by, 'draw', book.owner);
         }
       }
     } else {
       const v = votes[book.owner];
       if (v) {
-        if (Number.isInteger(v.drawing)) pts[v.drawing] += 1;
-        if (Number.isInteger(v.guess)) pts[v.guess] += 1;
+        if (Number.isInteger(v.drawing)) add(v.drawing, 'vote-draw', book.owner);
+        if (Number.isInteger(v.guess)) add(v.guess, 'vote-guess', book.owner);
       }
     }
   }
-  return pts;
+  return out;
+}
+
+/** Texto curto para cada tipo de ponto (agrupado: "palpite certo ×2 +2"). */
+export const POINT_LABEL = {
+  final: 'palavra chegou ao fim',
+  guess: 'palpite certo',
+  draw: 'desenho adivinhado',
+  'vote-draw': 'melhor desenho (votos)',
+  'vote-guess': 'melhor palpite (votos)'
+};
+export function groupDetail(list) {
+  const m = new Map();
+  for (const r of list) m.set(r.kind, (m.get(r.kind) || 0) + r.pts);
+  return [...m].map(([kind, pts]) => ({ kind, pts, label: POINT_LABEL[kind] || kind }));
+}
+
+/**
+ * Dados para os prémios do fim do jogo, somando várias rondas.
+ * rounds: [{ round, judge }]. Devolve contagens por jogador e o livro mais "avariado".
+ */
+export function awardStats(rounds, n) {
+  const drawHits = new Array(n).fill(0);
+  const guessHits = new Array(n).fill(0);
+  let worst = null;
+  for (const { round, judge } of rounds) {
+    for (const book of round.books) {
+      const pages = book.pages;
+      if (pages.length < 3) continue;
+      let breaks = 0;
+      for (let i = 2; i < pages.length; i++) {
+        if (pages[i].type !== 'guess') continue;
+        if (pairHit(book, i, judge).hit) { guessHits[pages[i].by] += 1; drawHits[pages[i - 1].by] += 1; }
+        else breaks += 1;
+      }
+      const texts = pages.filter((p) => p.type !== 'draw').map((p) => p.text || '…');
+      const final = finalHit(book, judge).hit;
+      const score = breaks + (final ? 0 : 1) + new Set(texts.map(normalize)).size / 10;
+      if (!final && (!worst || score > worst.score)) worst = { owner: book.owner, texts, score };
+    }
+  }
+  const best = (arr) => { const m = Math.max(...arr); return m > 0 ? arr.map((v, i) => [v, i]).filter(([v]) => v === m).map(([, i]) => i) : []; };
+  return { drawHits, guessHits, picasso: best(drawHits), detective: best(guessHits), worst };
+}
+
+/** Junta as estatísticas de prémios de várias rondas (cada uma vinda de awardStats). */
+export function mergeAwardStats(list, n) {
+  const drawHits = new Array(n).fill(0), guessHits = new Array(n).fill(0);
+  let worst = null;
+  for (const s of list) {
+    if (!s) continue;
+    (s.drawHits || []).forEach((v, i) => { if (i < n) drawHits[i] += v || 0; });
+    (s.guessHits || []).forEach((v, i) => { if (i < n) guessHits[i] += v || 0; });
+    if (s.worst && (!worst || s.worst.score > worst.score)) worst = s.worst;
+  }
+  const best = (arr) => { const m = Math.max(0, ...arr); return m > 0 ? arr.map((v, i) => [v, i]).filter(([v]) => v === m).map(([, i]) => i) : []; };
+  return { drawHits, guessHits, picasso: best(drawHits), detective: best(guessHits), worst };
 }

@@ -198,3 +198,21 @@ t2('catHit: só pergunta ao grupo quando o jogador confirmou; "não pertence" ti
   assert2.equal(pts({})[0], 1);
   assert2.equal(pts({ [catKey(book)]: false })[0], 0);
 });
+
+import { scoreDetail, groupDetail, awardStats, mergeAwardStats } from '../src/engine.js';
+test('scoreDetail explica cada ponto e bate com scoreRound', () => {
+  const book = { owner: 0, pages: [
+    { type: 'word', by: 0, text: 'Gato' }, { type: 'draw', by: 1, drawing: { aspect: 1, strokes: [] } },
+    { type: 'guess', by: 2, text: 'gato' }, { type: 'draw', by: 3, drawing: { aspect: 1, strokes: [] } }, { type: 'guess', by: 0, text: 'cão' }] };
+  const round = { books: [book] };
+  const d = scoreDetail(round, 4, { mode: 'competitivo' });
+  assert.deepEqual(d.map((l) => l.reduce((t, r) => t + r.pts, 0)), scoreRound(round, 4, { mode: 'competitivo' }));
+  assert.deepEqual(groupDetail(d[2]).map((g) => g.kind), ['guess']);
+  assert.deepEqual(groupDetail(d[1]).map((g) => g.kind), ['draw']);
+  const s = awardStats([{ round, judge: {} }], 4);
+  assert.deepEqual(s.picasso, [1]);
+  assert.deepEqual(s.detective, [2]);
+  assert.equal(s.worst.owner, 0);
+  const m = mergeAwardStats([s, s], 4);
+  assert.equal(m.drawHits[1], 2);
+});

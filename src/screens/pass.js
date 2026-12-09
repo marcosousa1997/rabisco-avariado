@@ -1,9 +1,10 @@
 import { S } from '../state.js';
-import { h, icon } from '../ui.js';
+import { h, icon, avatarSVG, faceFromName, PLAYER_COLORS } from '../ui.js';
+import { play, buzz } from '../sfx.js';
 import { enterTurn, abandonGame } from '../game.js';
 import { keepAwake } from '../wake.js';
 
-const HOLD_MS = 550;
+const HOLD_MS = 900;
 
 export function pass(root) {
   const g = S.game;
@@ -21,11 +22,18 @@ export function pass(root) {
   let timer = 0, raf = 0, t0 = 0, done = false;
   const ring = h('span', { class: 'hold-ring' });
   const btn = h('button', { class: 'hold', type: 'button', 'aria-label': `Sou ${who}: toca e segura para começar` },
-    ring, icon('hand'), h('span', null, `Sou ${who}`), h('small', null, 'toca e segura'));
+    ring, icon('hand'), h('span', null, 'Abrir o caderno'), h('small', null, 'mantém o dedo'));
+  const idx = g.turn;
+  const cover = h('div', { class: 'cover' },
+    h('div', { class: 'cover-inner' },
+      h('span', { class: 'tape tl', 'aria-hidden': 'true' }), h('span', { class: 'tape tr pink', 'aria-hidden': 'true' }),
+      h('span', { class: 'cover-av', html: avatarSVG(faceFromName(who), PLAYER_COLORS[idx % PLAYER_COLORS.length], 54) }),
+      h('small', null, first ? 'QUEM COMEÇA É' : 'AGORA É A VEZ DE'),
+      h('h1', { class: 'pass-name' }, who)));
 
-  const stop = () => { clearTimeout(timer); cancelAnimationFrame(raf); ring.style.setProperty('--p', 0); btn.classList.remove('holding'); };
-  const fire = () => { if (done) return; done = true; stop(); enterTurn(); };
-  const tick = () => { ring.style.setProperty('--p', Math.min(1, (performance.now() - t0) / HOLD_MS)); raf = requestAnimationFrame(tick); };
+  const stop = () => { if (done) return; clearTimeout(timer); cancelAnimationFrame(raf); ring.style.setProperty('--p', 0); cover.style.setProperty('--p', 0); btn.classList.remove('holding'); };
+  const fire = () => { if (done) return; done = true; cover.style.setProperty('--p', 1); cover.classList.add('open'); play('flip'); buzz(20); setTimeout(enterTurn, 380); };
+  const tick = () => { const p = Math.min(1, (performance.now() - t0) / HOLD_MS); ring.style.setProperty('--p', p); cover.style.setProperty('--p', p); raf = requestAnimationFrame(tick); };
 
   btn.addEventListener('pointerdown', (e) => {
     if (done) return;
@@ -47,10 +55,8 @@ export function pass(root) {
     h('main', { class: 'screen pass' },
       h('div', { class: 'pass-top' }, h('span', null, `Ronda ${g.roundNo} de ${g.settings.rounds}`), h('span', null, total)),
       h('div', { class: 'grow' }),
-      h('div', { class: 'arrow', 'aria-hidden': 'true', html: '<svg width="150" height="90" viewBox="0 0 150 90"><path d="M140 46 C 110 30, 80 60, 30 44" fill="none" stroke="#FFD447" stroke-width="6" stroke-linecap="round"/><path d="M48 22 L26 44 L50 64" fill="none" stroke="#FFD447" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>' }),
-      h('p', { class: 'pass-lead' }, first ? 'Quem começa?' : 'Passa o telemóvel a'),
-      h('h1', { class: 'pass-name' }, who),
-      h('p', { class: 'pass-sub' }, prev ? `${prev}, não espreites. O ecrã fica escondido até ${who} tocar e segurar.` : `O ecrã fica escondido até ${who} tocar e segurar.`),
+      cover,
+      h('p', { class: 'pass-sub' }, prev ? `Passa o telemóvel a ${who}. ${prev}, não espreites!` : `Dá o telemóvel a ${who}. Só abre quando segurar o botão.`),
       h('div', { class: 'grow' }),
       btn,
       h('p', { class: 'pass-foot' }, `Vez ${turnNo} de ${turnsTotal} · jogo guardado neste telemóvel`),

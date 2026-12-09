@@ -389,3 +389,58 @@ begin
   if d not like '%scores = ''{}''%' then raise exception 'rb_reset não foi alterada'; end if;
   execute d;
 end $$;
+
+-- ---------- Visual v2: reações na revelação e caras dos avatares ----------
+alter table public.rb_rooms add column if not exists reactions jsonb not null default '{}';
+
+create or replace function public.rb_react(p_code text, p_book int, p_kind text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare u text := public.rb_uid()::text; b text := p_book::text; cur jsonb;
+begin
+  if p_kind not in ('hah', 'gen', 'que') or p_book < 0 or p_book > 50 then return; end if;
+  if not exists (select 1 from public.rb_players where room_code = p_code and uid = public.rb_uid()) then return; end if;
+  select reactions into cur from public.rb_rooms where code = p_code and phase = 'reveal' for update;
+  if not found then return; end if;
+  if cur #> array[b, p_kind, u] is not null then
+    cur := cur #- array[b, p_kind, u];
+  else
+    cur := jsonb_set(cur, array[b], coalesce(cur -> b, '{}'));
+    cur := jsonb_set(cur, array[b, p_kind], coalesce(cur -> b -> p_kind, '{}'));
+    cur := jsonb_set(cur, array[b, p_kind, u], 'true');
+  end if;
+  update public.rb_rooms set reactions = cur where code = p_code;
+  perform public.rb_touch(p_code);
+end $$;
+
+create or replace function public.rb_set_color(p_code text, p_color int) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  update public.rb_players set color = greatest(0, least(p_color, 999)) where room_code = p_code and uid = public.rb_uid();
+  perform public.rb_touch(p_code);
+end $$;
+
+revoke execute on function public.rb_react(text, int, text), public.rb_set_color(text, int) from anon, public;
+grant execute on function public.rb_react(text, int, text), public.rb_set_color(text, int) to authenticated;
+
+do $$
+declare d text;
+begin
+  d := pg_get_functiondef('public.rb_state(text)'::regprocedure);
+  if d not like '%''reactions'', r.reactions%' then
+    d := replace(d, '''marks'', r.marks,', '''marks'', r.marks, ''reactions'', r.reactions,');
+    if d not like '%''reactions'', r.reactions%' then raise exception 'rb_state não foi alterada'; end if;
+    execute d;
+  end if;
+  d := pg_get_functiondef('public.rb_next(text)'::regprocedure);
+  if d not like '%reactions = ''{}''%' then
+    d := replace(d, 'step = -1, marks = ''{}'',', 'step = -1, marks = ''{}'', reactions = ''{}'',');
+    if d not like '%reactions = ''{}''%' then raise exception 'rb_next não foi alterada'; end if;
+    execute d;
+  end if;
+  d := pg_get_functiondef('public.rb_reset(text)'::regprocedure);
+  if d not like '%reactions = ''{}''%' then
+    d := replace(d, 'scores = ''{}'' where', 'scores = ''{}'', reactions = ''{}'' where');
+    if d not like '%reactions = ''{}''%' then raise exception 'rb_reset não foi alterada'; end if;
+    execute d;
+  end if;
+end $$;

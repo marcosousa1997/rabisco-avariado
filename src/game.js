@@ -1,7 +1,7 @@
 // Controlador do modo à mesa: transições de estado. Sem DOM.
 
 import { S, persist } from './state.js';
-import { newRound, setWord, addPage, stepType, drawCard, scoreRound } from './engine.js';
+import { newRound, setWord, addPage, stepType, drawCard, scoreDetail, awardStats } from './engine.js';
 
 const go = () => { persist(); S.render(); };
 
@@ -133,8 +133,13 @@ export function nextBook() {
   if (g.reveal.book + 1 < g.round.books.length) {
     g.reveal = { book: g.reveal.book + 1, shown: 1 };
   } else {
-    const pts = scoreRound(g.round, g.players.length, { mode: g.settings.scoring === 'competitivo' ? 'competitivo' : 'amigavel', votes: g.votes, judge: g.judge });
-    g.roundPts = g.settings.scoring === 'off' ? g.players.map(() => 0) : pts;
+    const n = g.players.length;
+    const detail = g.settings.scoring === 'off' ? g.players.map(() => [])
+      : scoreDetail(g.round, n, { mode: g.settings.scoring === 'competitivo' ? 'competitivo' : 'amigavel', votes: g.votes, judge: g.judge });
+    g.roundDetail = detail;
+    g.roundPts = detail.map((l) => l.reduce((t, r) => t + r.pts, 0));
+    const st = awardStats([{ round: g.round, judge: g.judge }], n);
+    (g.awards ||= []).push({ drawHits: st.drawHits, guessHits: st.guessHits, worst: st.worst });
     g.totals = g.totals.map((t, i) => t + g.roundPts[i]);
     g.phase = 'scores';
   }
