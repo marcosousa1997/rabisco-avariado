@@ -424,7 +424,6 @@ button { cursor: pointer; }
 .cover-inner .pass-name { color: var(--ink); font-size: 64px; }
 .cover-inner .tape.tl { left: 26px; top: -12px; transform: rotate(-6deg); }
 .cover-inner .tape.tr { right: 26px; top: -12px; transform: rotate(5deg); }
-.cover-av { margin-bottom: 2px; }
 .pass-sub { margin-top: 18px; }
 
 /* --- sala: autocolantes --- */
@@ -627,3 +626,48 @@ button { cursor: pointer; }
 @keyframes bob { 50% { transform: translateY(-6px) rotate(1deg); } }
 @media (prefers-reduced-motion: reduce) { .art.wait-art { animation: none; } }
 .aw-ico .art { width: 64px; height: 64px; object-fit: contain; }
+
+/* ===== Momentos em ecrã inteiro ===== */
+.moment { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 24px;
+  background: rgba(30, 27, 46, .72); animation: moFade .2s ease-out both; }
+.moment.out { animation: moOut .22s ease-in both; }
+.mo-card { width: min(320px, 86vw); display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 16px 18px;
+  background: var(--paper); border: 3px solid var(--ink); border-radius: 24px; box-shadow: 0 8px 0 var(--ink);
+  transform: rotate(-2deg); animation: moPop .45s cubic-bezier(.2, 1.4, .4, 1) both; }
+.mo-art { width: 240px; height: 200px; object-fit: contain; animation: moWobble 1.6s ease-in-out .45s infinite; }
+.mo-title { font-size: 58px; line-height: 1; margin-top: -4px; text-align: center; color: #fff;
+  text-shadow: 3px 0 var(--ink), -3px 0 var(--ink), 0 3px var(--ink), 0 -3px var(--ink), 2px 2px var(--ink), -2px 2px var(--ink), 2px -2px var(--ink), -2px -2px var(--ink), 0 6px 0 var(--ink); }
+.mo-hit .mo-title { color: #3CCB9B; }
+.mo-miss .mo-title { color: #FF6B5A; }
+.mo-time .mo-title { color: var(--yellow); font-size: 46px; }
+.mo-sub { font-size: 16px; font-weight: 700; line-height: 1.35; text-align: center; color: #4A4658; }
+@keyframes moFade { from { opacity: 0; } }
+@keyframes moOut { to { opacity: 0; transform: scale(.96); } }
+@keyframes moPop { from { opacity: 0; transform: scale(.6) rotate(-8deg); } 70% { transform: scale(1.06) rotate(-1deg); } }
+@keyframes moWobble { 50% { transform: rotate(2deg) translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) { .moment, .moment.out, .mo-card, .mo-art { animation: none; } }
+
+/* ===== Desenho ampliado ===== */
+.zoom { position: fixed; inset: 0; z-index: 900; display: flex; align-items: center; justify-content: center; padding: 16px;
+  background: rgba(30, 27, 46, .8); animation: moFade .18s ease-out both; }
+.zoom.out { animation: moOut .2s ease-in both; }
+.zoom-in { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.zoom-label { color: #fff; font-weight: 800; font-size: 15px; }
+.zoom-frame { box-shadow: 0 8px 0 var(--ink); border-width: 3px; }
+.reveal-frame { cursor: zoom-in; position: relative; }
+.reveal-frame::after { content: ''; position: absolute; right: 6px; bottom: 6px; width: 26px; height: 26px; border-radius: 50%;
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231E1B2E' stroke-width='2.6' stroke-linecap='round'%3E%3Ccircle cx='10' cy='10' r='6'/%3E%3Cpath d='M15 15l5 5M10 7v6M7 10h6'/%3E%3C/svg%3E") center / 16px no-repeat;
+  border: 2px solid var(--ink); }
+
+/* ===== Capa da passagem ===== */
+.cover-av { position: relative; display: block; width: 96px; height: 96px; margin: 0 auto 4px; }
+.cover-av > span { position: absolute; inset: 0; transition: opacity .12s, transform .25s cubic-bezier(.3, 1.8, .5, 1); }
+.cover-av .av-wow { opacity: 0; transform: scale(.9); }
+.cover.holding .av-calm { opacity: 0; }
+.cover.holding .av-wow { opacity: 1; transform: scale(1.08) rotate(-4deg); }
+.cover.holding .cover-inner { animation: jitter .18s linear infinite; }
+@keyframes jitter { 25% { transform: translate(1px, -1px) rotate(.4deg); } 75% { transform: translate(-1px, 1px) rotate(-.4deg); } }
+.cover-inner { position: relative; }
+.art.cover-peek { position: absolute; top: 8px; right: 6px; width: 88px; transform: rotate(6deg); }
+@media (prefers-reduced-motion: reduce) { .cover.holding .cover-inner { animation: none; } }
+@media (max-height: 700px) { .cover-av { width: 80px; height: 80px; } .cover-av svg { width: 80px; height: 80px; } }

@@ -4,6 +4,8 @@ import { h, typewriter, BREAK_SVG, LINK_SVG, confetti } from '../ui.js';
 import { renderDrawing, replayDrawing } from '../draw.js';
 import { pairHit, pairKey } from '../engine.js';
 import { play, buzz } from '../sfx.js';
+import { moment } from '../moment.js';
+import { zoomDrawing } from '../zoom.js';
 
 const seen = new Set();
 /** true só da primeira vez que esta chave aparece (as animações não se repetem quando o ecrã se redesenha). */
@@ -37,6 +39,7 @@ export function stagePages(o) {
         const canvas = h('canvas', { role: 'img', 'aria-label': `Desenho de ${o.name(pg.by)}` });
         const frame = h('div', { class: 'pad-frame reveal-frame' }, canvas);
         li.append(frame);
+        frame.addEventListener('click', () => zoomDrawing(pg.drawing, label, frame));
         requestAnimationFrame(() => {
           const maxH = Math.min(320, (li.closest('.pages')?.clientHeight || 520) - 60);
           const w = Math.max(140, Math.min(li.clientWidth - 28, 330, maxH / pg.drawing.aspect)) || 280;
@@ -79,10 +82,17 @@ export function verdictStamp({ hit, overridden, from, to, animKey, root }) {
           h('em', { class: 'vc-to' + (to ? '' : ' none') }, to || 'nada')));
   if (fresh) {
     setTimeout(() => {
-      play('stamp'); buzz(40);
-      const app = document.getElementById('app');
-      app?.classList.add('shake'); setTimeout(() => app?.classList.remove('shake'), 450);
-      setTimeout(() => { play(hit ? 'hit' : 'miss'); if (hit && root) confetti(root); }, 250);
+      moment({
+        img: hit ? 'acertou' : 'avariou',
+        title: hit ? 'ACERTOU!' : 'AVARIOU!',
+        sub: hit ? `«${to}» chegou inteira ao fim.` : `Começou em «${from}» e acabou em «${to || 'nada'}».`,
+        tone: hit ? 'hit' : 'miss', sound: hit ? 'hit' : 'miss', ms: hit ? 3200 : 3600
+      }).then(() => {
+        play('stamp'); buzz(40);
+        const app = document.getElementById('app');
+        app?.classList.add('shake'); setTimeout(() => app?.classList.remove('shake'), 450);
+        if (hit && root) confetti(root);
+      });
     }, 350);
   }
   return el;

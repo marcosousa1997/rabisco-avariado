@@ -6,6 +6,7 @@ import { word } from './word.js';
 import { task } from './task.js';
 import { scrubCurl } from '../flip.js';
 import { keepAwake } from '../wake.js';
+import { artImg } from '../art.js';
 
 const HOLD_MS = 1600;
 
@@ -27,10 +28,14 @@ export function pass(root) {
   const btn = h('button', { class: 'hold', type: 'button', 'aria-label': `Sou ${who}: toca e segura para começar` },
     ring, icon('hand'), h('span', null, 'Abrir o caderno'), h('small', null, 'mantém o dedo'));
   const idx = g.turn;
+  const face = faceFromName(who), bg = PLAYER_COLORS[idx % PLAYER_COLORS.length];
   const cover = h('div', { class: 'cover' },
     h('div', { class: 'cover-inner' },
       h('span', { class: 'tape tl', 'aria-hidden': 'true' }), h('span', { class: 'tape tr pink', 'aria-hidden': 'true' }),
-      h('span', { class: 'cover-av', html: avatarSVG(faceFromName(who), PLAYER_COLORS[idx % PLAYER_COLORS.length], 54) }),
+      artImg('nao-espreites', 'cover-peek'),
+      h('span', { class: 'cover-av' },
+        h('span', { class: 'av-calm', html: avatarSVG(face, bg, 96) }),
+        h('span', { class: 'av-wow', html: avatarSVG(face, bg, 96, 'wow') })),
       h('small', null, first ? 'QUEM COMEÇA É' : 'AGORA É A VEZ DE'),
       h('h1', { class: 'pass-name' }, who)));
 
@@ -56,7 +61,7 @@ export function pass(root) {
   const stop = () => {
     if (done) return;
     clearTimeout(timer); cancelAnimationFrame(raf);
-    ring.style.setProperty('--p', 0); btn.classList.remove('holding');
+    ring.style.setProperty('--p', 0); btn.classList.remove('holding'); cover.classList.remove('holding');
     scrub?.cancel(); scrub = null;
   };
   const fire = () => {
@@ -77,7 +82,7 @@ export function pass(root) {
 
   btn.addEventListener('pointerdown', (e) => {
     if (done) return;
-    t0 = performance.now(); btn.classList.add('holding');
+    t0 = performance.now(); btn.classList.add('holding'); cover.classList.add('holding');
     try { btn.setPointerCapture(e.pointerId); } catch {}
     if (!scrub) startScrub();
     timer = setTimeout(fire, HOLD_MS); raf = requestAnimationFrame(tick);

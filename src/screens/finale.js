@@ -20,7 +20,7 @@ export function pointCards(people, detail, totals, animate = true) {
     const li = h('li', { class: 'pcard' + (p.total === top && top > 0 ? ' lead' : ''), style: { '--d': k * 120 + 'ms', '--r': (k % 2 ? 0.6 : -0.6) + 'deg' } },
       h('div', { class: 'pc-head' },
         h('span', { class: 'pos' }, 1 + order.filter((q) => q.total > p.total).length),
-        avatar(p.face, p.bg, 40),
+        avatar(p.face, p.bg, 48),
         h('span', { class: 'rname' }, p.name),
         p.pts ? h('span', { class: 'pc-plus' }, `+${p.pts}`) : null,
         totEl),

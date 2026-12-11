@@ -65,7 +65,7 @@ export function podium(order, colorOf, who) {
   return h('div', { class: 'podium' }, slots.map(([p, place]) =>
     h('div', { class: 'pod pod-' + place },
       place === 1 && h('span', { html: CROWN }),
-      who ? avatar(who(p.i).face, who(p.i).bg, place === 1 ? 58 : 48) : h('span', { class: 'dot', style: { background: colorOf(p.i) } }, (p.name[0] || '?').toUpperCase()),
+      who ? avatar(who(p.i).face, who(p.i).bg, place === 1 ? 72 : 56, {}, place === 1 ? 'wow' : 'calm') : h('span', { class: 'dot', style: { background: colorOf(p.i) } }, (p.name[0] || '?').toUpperCase()),
       h('b', { class: 'pod-name' }, p.name),
       h('div', { class: 'pod-step' }, place),
       h('small', null, p.total + (p.total === 1 ? ' ponto' : ' pontos')))));
@@ -123,6 +123,8 @@ const EYES = [
   `<path d="M25 45 q6 -7 12 0 M47 45 q6 -7 12 0" fill="none" stroke="${INK}" stroke-width="4.5" stroke-linecap="round"/>`,
   `<rect x="22" y="37" width="17" height="13" rx="5" fill="#fff" stroke="${INK}" stroke-width="4"/><rect x="45" y="37" width="17" height="13" rx="5" fill="#fff" stroke="${INK}" stroke-width="4"/><path d="M39 43h6" stroke="${INK}" stroke-width="4"/><circle cx="31" cy="44" r="2.5" fill="${INK}"/><circle cx="53" cy="44" r="2.5" fill="${INK}"/>`
 ];
+const EYES_WOW = `<circle cx="31" cy="43" r="7.5" fill="#fff" stroke="${INK}" stroke-width="3.5"/><circle cx="53" cy="43" r="7.5" fill="#fff" stroke="${INK}" stroke-width="3.5"/><circle cx="32" cy="44" r="3.2" fill="${INK}"/><circle cx="54" cy="44" r="3.2" fill="${INK}"/>`;
+const MOUTH_WOW = `<ellipse cx="42" cy="62" rx="8" ry="9" fill="${INK}"/><ellipse cx="42" cy="66" rx="5" ry="3.5" fill="#FF6B5A"/>`;
 const MOUTHS = [
   `<path d="M31 58 q11 11 22 0" fill="none" stroke="${INK}" stroke-width="4.5" stroke-linecap="round"/>`,
   `<ellipse cx="42" cy="61" rx="5" ry="6" fill="${INK}"/>`,
@@ -145,7 +147,8 @@ export function doodleSVG(str, bg, size = 44) {
   }).join('');
   return `<svg width="${size}" height="${size}" viewBox="0 0 84 84" aria-hidden="true"><clipPath id="${id}"><circle cx="42" cy="44" r="34"/></clipPath><circle cx="42" cy="44" r="34" fill="${bg}"/><g clip-path="url(#${id})">${paths}</g><circle cx="42" cy="44" r="34" fill="none" stroke="${INK}" stroke-width="5"/></svg>`;
 }
-export function avatarSVG(face, bg, size = 44) {
+export function avatarSVG(face, bg, size = 44, mood = 'calm') {
+  const wow = mood === 'wow';
   if (typeof face === 'string') return doodleSVG(face.replace(/^d:/, ''), bg, size);
   const f = ((face % FACES) + FACES) % FACES;
   const ink = INK;
@@ -156,7 +159,7 @@ export function avatarSVG(face, bg, size = 44) {
     const k = f - FACE_BASE, hc = HAIR_COLORS[(k * 5 + 1) % HAIR_COLORS.length];
     const [back, front] = HAIR[f](hc);
     const cheeks = k < 6 ? `<circle cx="22" cy="56" r="4" fill="#FF8FA3" opacity=".7"/><circle cx="62" cy="56" r="4" fill="#FF8FA3" opacity=".7"/>` : '';
-    return `<svg width="${size}" height="${size}" viewBox="0 0 84 84" aria-hidden="true">${back}${headOf(0)}${front}${EYES[k % 3]}${cheeks}${MOUTHS[(k + 1) % 3]}</svg>`;
+    return `<svg width="${size}" height="${size}" viewBox="0 0 84 84" aria-hidden="true">${back}${headOf(0)}${front}${wow ? EYES_WOW : EYES[k % 3]}${cheeks}${wow ? MOUTH_WOW : MOUTHS[(k + 1) % 3]}</svg>`;
   }
   const shape = f % 3, hair = Math.floor(f / 3) % 4, eyes = Math.floor(f / 2) % 3, mouth = (f + hair) % 3;
   const hairs = [
@@ -165,10 +168,10 @@ export function avatarSVG(face, bg, size = 44) {
     `<path d="M16 34 Q22 8 52 12 Q70 16 70 30 Q52 20 34 30 Z" fill="${ink}"/>`,
     `<circle cx="42" cy="10" r="8" fill="${ink}"/><path d="M20 30 Q42 10 64 30" fill="none" stroke="${ink}" stroke-width="5" stroke-linecap="round"/>`
   ][hair];
-  return `<svg width="${size}" height="${size}" viewBox="0 0 84 84" aria-hidden="true">${headOf(shape)}${hairs}${EYES[eyes]}${MOUTHS[mouth]}</svg>`;
+  return `<svg width="${size}" height="${size}" viewBox="0 0 84 84" aria-hidden="true">${headOf(shape)}${hairs}${wow ? EYES_WOW : EYES[eyes]}${wow ? MOUTH_WOW : MOUTHS[mouth]}</svg>`;
 }
-export function avatar(face, bg, size = 44, extra = {}) {
-  return h('span', { class: 'avatar', style: { width: size + 'px', height: size + 'px' }, html: avatarSVG(face, bg, size), ...extra });
+export function avatar(face, bg, size = 44, extra = {}, mood = 'calm') {
+  return h('span', { class: 'avatar', style: { width: size + 'px', height: size + 'px' }, html: avatarSVG(face, bg, size, mood), ...extra });
 }
 
 // ---------------- relógio em anel ----------------

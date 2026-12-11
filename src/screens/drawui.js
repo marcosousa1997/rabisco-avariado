@@ -1,8 +1,9 @@
 // Ecrãs de desenhar e de adivinhar, partilhados pelo modo à mesa e pelo online.
-import { h, icon, timerRing, stampOverlay } from '../ui.js';
+import { h, icon, timerRing } from '../ui.js';
 import { COLORS, DrawingPad, renderDrawing } from '../draw.js';
 import { play, buzz } from '../sfx.js';
 import { catColor } from '../palette.js';
+import { moment } from '../moment.js';
 
 const TAPE = () => [h('span', { class: 'tape tl', 'aria-hidden': 'true' }), h('span', { class: 'tape tr', 'aria-hidden': 'true' })];
 
@@ -25,7 +26,7 @@ export function taskUI(o) {
     fullClock.classList.toggle('low', s <= 10);
     if (s !== lastS) {
       if (s <= 5 && s > 0) play('tick');
-      if (s === 0 && !stamped) { stamped = true; stampOverlay(document.body, o.type === 'draw' ? 'Pousa o lápis!' : 'Tempo!'); play('stamp'); buzz([60, 40, 60]); }
+      if (s === 0 && !stamped) { stamped = true; moment({ img: o.type === 'draw' ? 'pousa-lapis' : 'tempo', title: o.type === 'draw' ? 'Pousa o lápis!' : 'Tempo!', tone: 'time', sound: 'stamp', ms: 1600 }); }
       lastS = s;
     }
   };
