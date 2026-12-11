@@ -1,6 +1,7 @@
 import { S, persist } from '../state.js';
 import { h, icon, PENCIL_SVG } from '../ui.js';
 import { soundOn, setSound } from '../sfx.js';
+import { VERSION } from '../version.js';
 
 const UNDERLINE = '<svg class="logo-ul" aria-hidden="true" viewBox="0 0 240 24" overflow="visible" preserveAspectRatio="none"><path d="M8 12 q12 -10 24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0" fill="none" stroke="#FFD447" stroke-width="6" stroke-linecap="round"/></svg>';
 let introDone = false;
@@ -33,6 +34,7 @@ export function home(root) {
         ),
         h('div', { class: 'foot-row' },
           h('p', { class: 'foot' }, 'Sem contas. Só precisas de um nome.'),
+          h('small', { class: 'ver' }, 'versão ' + VERSION),
           h('button', { type: 'button', class: 'sound-toggle' + (soundOn() ? ' on' : ''), 'aria-pressed': String(soundOn()), onClick: () => { setSound(!soundOn()); draw(); } },
             h('span', { html: soundOn()
               ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 010 6M19 6a8 8 0 010 12"/></svg>'

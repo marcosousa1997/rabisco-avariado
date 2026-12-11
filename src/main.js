@@ -36,7 +36,12 @@ function render() {
   const flip = lastKey != null && key !== lastKey && !S.noFlip;
   const back = depth < lastDepth || wantsBack();
   lastKey = key; lastDepth = depth;
-  cleanup = (flip ? flipTo(root, () => fn(root), { back }) : fn(root)) || null;
+  const inGame = (S.view === 'game' && g) || (S.view === 'online' && O.code);
+  if (flip && inGame) cleanup = flipTo(root, () => fn(root), { back }) || null;
+  else {
+    cleanup = fn(root) || null;
+    if (flip) root.querySelector(':scope > main')?.classList.add('enter');
+  }
   window.scrollTo(0, 0);
 }
 S.render = render;

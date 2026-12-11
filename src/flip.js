@@ -2,9 +2,9 @@
 // A folha é cortada em tiras horizontais encadeadas; cada tira roda um pouco em relação à anterior,
 // o que dá uma folha curva (enrolada). A curva nasce em baixo, sobe e passa por cima das argolas.
 // Para trás (botão "Voltar"), o movimento é o inverso: a folha anterior cai de cima e assenta.
-const N = 22;            // número de tiras
+const N = 12;            // número de tiras
 const CURL = 0.42;       // comprimento da curva (fração da altura)
-const DUR = 3000;       // ms
+const DUR = 1100;       // ms
 
 let backHint = 0;
 document.addEventListener('click', (e) => {

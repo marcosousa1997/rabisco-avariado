@@ -612,3 +612,10 @@ button { cursor: pointer; }
 .wc-cat { display: inline-block; margin-top: 3px; padding: 1px 9px; border-radius: 999px; background: var(--yellow); color: var(--ink); font-size: 12px; font-weight: 800; }
 .wordcard.q .wc-cat { background: #fff; }
 .page-cat { display: inline-block; margin-top: 6px; padding: 1px 9px; border-radius: 999px; border: 2px solid var(--ink); background: #fff; color: var(--ink); font-size: 12px; font-weight: 800; }
+
+/* ===== Refresh visual ===== */
+.art { display: block; max-width: 100%; height: auto; mix-blend-mode: multiply; user-select: none; -webkit-user-select: none; pointer-events: none; }
+.screen.enter { animation: enter .22s ease-out both; }
+@keyframes enter { from { opacity: 0; transform: translateY(10px); } }
+@media (prefers-reduced-motion: reduce) { .screen.enter { animation: none; } }
+.ver { font-size: 11px; color: var(--muted); opacity: .7; white-space: nowrap; }
