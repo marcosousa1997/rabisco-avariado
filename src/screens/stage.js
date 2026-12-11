@@ -93,7 +93,7 @@ export function verdictStamp({ hit, overridden, from, to, animKey, root }) {
         app?.classList.add('shake'); setTimeout(() => app?.classList.remove('shake'), 450);
         if (hit && root) confetti(root);
       });
-    }, 350);
+    }, 1300 + Math.min(1800, (to || '').length * 55)); // só depois de a última página cair e o palpite acabar de se escrever
   }
   return el;
 }

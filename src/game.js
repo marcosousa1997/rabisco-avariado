@@ -47,7 +47,12 @@ export function resumeGame() {
 /** O que muda quando o jogador abre a sua vez (sem aplicar). */
 export function prepareTurn() {
   const g = S.game;
-  if (g.stage === 'words') return { phase: 'word', card: drawCard(Math.random, new Set(g.used)) };
+  if (g.stage === 'words') {
+    // o cartão é sorteado uma única vez por vez: largar o botão a meio e voltar a segurar mostra as mesmas palavras
+    const key = g.roundNo + ':' + g.turn;
+    if (!g.preCard || g.preCard.key !== key) { g.preCard = { key, card: drawCard(Math.random, new Set(g.used)) }; persist(); }
+    return { phase: 'word', card: g.preCard.card };
+  }
   const sec = stepType(g.step) === 'draw' ? g.settings.drawSec : g.settings.guessSec;
   return { phase: 'task', sec, draft: null };
 }
@@ -73,6 +78,7 @@ function advanceTurn() {
   g.draft = null;
   g.deadline = null;
   g.card = null;
+  g.preCard = null;
   if (g.turn >= n) {
     g.turn = 0;
     if (g.stage === 'words') {

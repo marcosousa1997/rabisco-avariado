@@ -40,7 +40,7 @@ export function pass(root) {
   // Ao segurar, a folha enrola-se e mostra por baixo a página seguinte (a mesma que vai abrir).
   let scrub = null, patch = null;
   const startScrub = () => {
-    patch = prepareTurn();
+    patch = patch || prepareTurn();
     const keep = { phase: g.phase, card: g.card, deadline: g.deadline, draft: g.draft };
     const box = h('div', { class: 'flip-prev', 'aria-hidden': 'true', style: { position: 'absolute', inset: '0', visibility: 'hidden', pointerEvents: 'none' } });
     let cl = null;
