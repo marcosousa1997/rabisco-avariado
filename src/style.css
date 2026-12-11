@@ -166,8 +166,6 @@ button { cursor: pointer; }
 .conn { font-size: 13px; font-weight: 700; color: #B3261E; text-align: center; padding: 4px 0; }
 .away { opacity: .55; }
 .tag { font-size: 12px; font-weight: 800; background: #FFD447; color: #1E1B2E; border-radius: 99px; padding: 2px 8px; margin-left: 6px; }
-.waitlist { list-style: none; padding: 0; margin: 8px 0; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
-.waitlist li { background: #fff; border: 2px solid #1E1B2E; border-radius: 99px; padding: 4px 12px; font-weight: 700; }
 .sumline { color: #5b566e; font-weight: 600; text-align: center; margin: 6px 0; }
 
 /* verificação da categoria bónus */
@@ -281,7 +279,6 @@ button { cursor: pointer; }
 .pos { font-size: 26px; }
 .rtotal { font-size: 32px; }
 .rpts { background: var(--mint); color: var(--ink); border: 2px solid var(--ink); border-radius: 10px; padding: 0 8px; font-weight: 900; transform: rotate(3deg); }
-.waitlist li { border-width: 3px; }
 
 /* código da sala */
 .code-card { background: #fff; border: 3px solid var(--ink); border-radius: 24px; box-shadow: 0 6px 0 var(--ink); padding: 14px 12px 16px; display: flex; flex-direction: column; align-items: center; gap: 10px; transform: rotate(-1deg); }
@@ -447,7 +444,6 @@ button { cursor: pointer; }
 .opt-summary > span:first-child { flex: 1; display: flex; flex-direction: column; }
 .opt-summary small { color: var(--muted); font-weight: 700; font-size: 13px; }
 .optbox .opts { padding: 0 14px 14px; margin-top: 0; }
-.waitlist li { display: inline-flex; align-items: center; gap: 6px; }
 
 /* --- revelação teatral --- */
 .screen.reveal { background-color: #2A2640; background-image: radial-gradient(rgba(255, 255, 255, .07) 1.6px, transparent 1.6px); background-size: 22px 22px; color: #fff; }
@@ -532,7 +528,7 @@ button { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) {
   .logo .lt, .opt-check, .logo.intro > span:first-child, .logo.intro .logo-ul path, .opts-col.deal .opt, .opt.on, .ring-timer.low, .sticker.new,
   .pages.stage .page.anim, .pages.stage .link.broke.anim .zz, .pages.stage .link.broke.anim .hand, .vstamp.anim .vs-word, .vstamp.anim .vs-sub,
-  .react.bump, .pcard, .pc-plus, .award.drop, #app.shake { animation: none !important; }
+  .react.bump, .react-who, .pcard, .pc-plus, .award.drop, #app.shake { animation: none !important; }
   .logo.intro .logo-ul path, .pages.stage .link.broke.anim .zz { stroke-dashoffset: 0; }
   .cover { transition: none; }
 }
@@ -671,3 +667,28 @@ button { cursor: pointer; }
 .art.cover-peek { position: absolute; top: 8px; right: 6px; width: 88px; transform: rotate(6deg); }
 @media (prefers-reduced-motion: reduce) { .cover.holding .cover-inner { animation: none; } }
 @media (max-height: 700px) { .cover-av { width: 80px; height: 80px; } .cover-av svg { width: 80px; height: 80px; } }
+
+/* ===== Espera online: a mesa inteira ===== */
+.waitlist { list-style: none; margin: 6px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px 8px; }
+.wseat { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 13px; }
+.wseat b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wseat.away { opacity: .55; }
+.wseat.ok .avatar { filter: saturate(1.15); }
+.bubble { position: relative; padding: 2px 9px; border-radius: 12px; border: 2px solid var(--ink); background: #fff;
+  font-size: 11.5px; font-weight: 800; white-space: nowrap; margin-bottom: 7px; }
+.bubble::after { content: ''; position: absolute; left: 50%; bottom: -7px; margin-left: -5px; border: 5px solid transparent; border-top-color: var(--ink); border-bottom: 0; }
+.wseat.ok .bubble { background: #3CCB9B; }
+.wseat.away .bubble { background: #C9C6D6; }
+.bubble.pop { animation: bubPop .4s cubic-bezier(.3, 1.8, .5, 1) both; }
+@keyframes bubPop { from { transform: scale(.4); opacity: 0; } }
+.wseat:not(.ok):not(.away) .bubble { animation: think 1.6s ease-in-out infinite; }
+@keyframes think { 50% { transform: translateY(-2px); } }
+@media (prefers-reduced-motion: reduce) { .bubble, .bubble.pop { animation: none !important; } }
+
+/* ===== Avatar de quem reagiu ===== */
+.react { position: relative; }
+.react-who { position: absolute; left: -8px; top: -16px; display: block; border-radius: 50%; box-shadow: 0 0 0 2px var(--ink);
+  pointer-events: none; animation: whoPop 1.8s cubic-bezier(.3, 1.6, .5, 1) both; }
+@keyframes whoPop { 0% { transform: scale(0) rotate(-25deg); } 18% { transform: scale(1.15) rotate(6deg); }
+  28% { transform: scale(1) rotate(0); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .react-who { animation: none; } }

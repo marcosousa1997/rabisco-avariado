@@ -227,3 +227,11 @@ export const BREAK_SVG = '<svg aria-hidden="true" width="74" height="30" viewBox
 export const LINK_SVG = '<svg aria-hidden="true" width="20" height="22" viewBox="0 0 20 22"><path d="M10 0 V22" stroke="currentColor" stroke-width="3" stroke-dasharray="4 4"/></svg>';
 
 export const CHECK_SVG = '<svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16" fill="#FFD447" stroke="#1E1B2E" stroke-width="3"/><path d="M12 21 l6 6 l11 -14" fill="none" stroke="#1E1B2E" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+/** Só troca os filhos de el quando a assinatura muda. Devolve true se trocou. */
+export function setKids(el, sig, build) {
+  if (el._sig === sig) return false;
+  el._sig = sig;
+  el.replaceChildren(...build().filter(Boolean));
+  return true;
+}

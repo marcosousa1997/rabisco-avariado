@@ -1,6 +1,6 @@
 // Modo online: menu, lobby, jogo sincronizado e revelação controlada pelo anfitrião.
 import { S } from '../state.js';
-import { h, icon, fmtTime, PLAYER_COLORS, PENCIL_SVG, codeTiles, avatar, faceFromName, FACES, typewriter, BREAK_SVG, LINK_SVG, CHECK_SVG } from '../ui.js';
+import { h, icon, fmtTime, PLAYER_COLORS, PENCIL_SVG, codeTiles, avatar, faceFromName, FACES, typewriter, BREAK_SVG, LINK_SVG, CHECK_SVG, setKids } from '../ui.js';
 import { flipTo } from '../flip.js';
 import { api, watchRoom, ensureSession, friendly } from '../net.js';
 import { drawCard, stepType, finalHit, pairHit, finalKey, pairKey, catKey, scoreDetail, awardStats, mergeAwardStats } from '../engine.js';
@@ -288,6 +288,7 @@ function waiting(root, ctx, st0) {
   const info = h('p', { class: 'sumline' });
   const actions = h('div', { class: 'stack' });
   const spec = st.me.seat == null;
+  let wasDone = new Set(st0.done || []);
   const iv = setInterval(tick, 500);
   function tick() {
     const d = ctx.deadlineMs();
@@ -299,7 +300,18 @@ function waiting(root, ctx, st0) {
     const done = new Set(st.done || []);
     const missing = players.filter((p) => !done.has(p.uid));
     info.textContent = `${players.length - missing.length} de ${players.length} entregaram`;
-    list.replaceChildren(...missing.map((p) => { const lk = lookOf(p); return h('li', { class: p.away ? 'away' : '' }, avatar(lk.face, lk.bg, 26), p.name + (p.away ? ' (ausente)' : '')); }));
+    const seated = players.slice().sort((a, b) => a.seat - b.seat);
+    const doing = r.phase === 'word' ? 'a escolher…' : stepType(r.step) === 'draw' ? 'a desenhar…' : 'a escrever…';
+    const sig = JSON.stringify([r.phase, r.step, seated.map((p) => [p.uid, done.has(p.uid), !!p.away, p.name, p.color, p.doodle || ''])]);
+    setKids(list, sig, () => seated.map((p) => {
+      const lk = lookOf(p), ok = done.has(p.uid);
+      const fresh = ok && !wasDone.has(p.uid);
+      return h('li', { class: 'wseat' + (ok ? ' ok' : '') + (p.away ? ' away' : '') },
+        h('span', { class: 'bubble' + (fresh ? ' pop' : '') }, ok ? '✓ entregou' : p.away ? 'ausente' : doing),
+        avatar(lk.face, lk.bg, 52),
+        h('b', null, p.name));
+    }));
+    wasDone = done;
     const hostP = st.players.find((p) => p.uid === r.host);
     actions.replaceChildren(...[
       ctx.host && h('button', { class: 'btn btn-ghost', onClick: async () => { await run(() => api.advance(ctx.code, r.step)); ctx.refresh(); } }, 'Avançar para todos'),
@@ -459,6 +471,8 @@ function buildBooks(st) {
 function revealScreen(root, ctx, st0) {
   let st = st0, sig = '';
   const lastReacts = {};
+  const seenReact = new Set();
+  let reactsReady = false;
   let cancels = [];
   const draw = () => {
     cancels.forEach((f) => f()); cancels = [];
@@ -494,8 +508,17 @@ function revealScreen(root, ctx, st0) {
       const mine = who.includes(st.me.uid);
       const prev = lastReacts[`${bi}:${k}`] ?? who.length;
       lastReacts[`${bi}:${k}`] = who.length;
+      let fresh = null;
+      for (const uid of who) {
+        const key = `${bi}:${k}:${uid}`;
+        if (seenReact.has(key)) continue;
+        seenReact.add(key);
+        if (reactsReady) fresh = uid; // na 1.ª pintura não mostra o que já lá estava
+      }
+      const fp = fresh && st.players.find((q) => q.uid === fresh);
+      const badge = fp && h('span', { class: 'react-who', 'aria-hidden': 'true' }, avatar(lookOf(fp).face, lookOf(fp).bg, 26));
       const b2 = h('button', { type: 'button', class: 'react react-' + k + (mine ? ' on' : '') + (who.length > prev ? ' bump' : ''), 'aria-pressed': String(mine),
-        onClick: () => { play('pop'); run(() => api.react(ctx.code, bi, k)).then(() => ctx.refresh()); } }, lab, who.length ? h('b', null, who.length) : null);
+        onClick: () => { play('pop'); run(() => api.react(ctx.code, bi, k)).then(() => ctx.refresh()); } }, badge || null, lab, who.length ? h('b', null, who.length) : null);
       return b2;
     }));
 
@@ -528,6 +551,7 @@ function revealScreen(root, ctx, st0) {
       h('h1', { class: 'title sm' }, `O livro de ${owner}`), list, footer));
     const toLatest = () => list.querySelector('.latest')?.scrollIntoView({ block: 'end' });
   requestAnimationFrame(toLatest); setTimeout(toLatest, 400); setTimeout(toLatest, 1200);
+    reactsReady = true;
   };
   const sigOf = (s) => JSON.stringify([s.room.reveal_book, s.room.marks, s.room.scores, s.room.reactions, s.room.host, s.players.map((p) => [p.uid, p.away]), (s.entries || []).length]);
   sig = sigOf(st); draw();
