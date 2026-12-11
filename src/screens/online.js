@@ -549,7 +549,8 @@ function revealScreen(root, ctx, st0) {
     root.replaceChildren(h('main', { class: 'screen reveal' },
       h('div', { class: 'topbar' }, h('span', null, `Livro ${bi + 1} de ${n}`), h('span', null, `Ronda ${r.round} de ${r.settings.rounds || 1}`)),
       h('h1', { class: 'title sm' }, `O livro de ${owner}`), list, footer));
-    const toLatest = () => list.querySelector('.latest')?.scrollIntoView({ block: 'end' });
+    // até ao fundo pela altura real (a página ainda a cair ficava cortada)
+    const toLatest = () => { list.scrollTop = list.scrollHeight; };
   requestAnimationFrame(toLatest); setTimeout(toLatest, 400); setTimeout(toLatest, 1200);
     reactsReady = true;
   };

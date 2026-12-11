@@ -65,7 +65,8 @@ export function reveal(root) {
     )
   );
   list.scrollTo?.({ top: list.scrollHeight });
-  const toLatest = () => list.querySelector('.latest')?.scrollIntoView({ block: 'end' });
+  // até ao fundo pela altura real: scrollIntoView contava com a página ainda a meio da queda e deixava-a cortada
+  const toLatest = () => { list.scrollTop = list.scrollHeight; };
   requestAnimationFrame(toLatest); setTimeout(toLatest, 400); setTimeout(toLatest, 1200);
   return () => cancels.forEach((f) => f());
 }
