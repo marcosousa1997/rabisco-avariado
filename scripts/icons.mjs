@@ -8,7 +8,7 @@ async function make(name, size, frac) {
   await sharp({ create: { width: size, height: size, channels: 3, background: BG } })
     .composite([{ input: art, gravity: 'center' }]).png().toFile(OUT + name);
 }
-await make('icon-192-v2.png', 192, 0.9);
-await make('icon-512-v2.png', 512, 0.9);
-await make('icon-maskable-512-v2.png', 512, 0.72); // zona segura do Android
-await make('apple-touch-icon-v2.png', 180, 0.86);
+await make('icon-192-v3.png', 192, 0.96);
+await make('icon-512-v3.png', 512, 0.96);
+await make('icon-maskable-512-v3.png', 512, 0.8); // zona segura do Android
+await make('apple-touch-icon-v3.png', 180, 0.92);
