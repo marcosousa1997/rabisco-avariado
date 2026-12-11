@@ -6,7 +6,6 @@ import { word } from './word.js';
 import { task } from './task.js';
 import { scrubCurl } from '../flip.js';
 import { keepAwake } from '../wake.js';
-import { artImg } from '../art.js';
 
 const HOLD_MS = 1600;
 
@@ -32,7 +31,6 @@ export function pass(root) {
   const cover = h('div', { class: 'cover' },
     h('div', { class: 'cover-inner' },
       h('span', { class: 'tape tl', 'aria-hidden': 'true' }), h('span', { class: 'tape tr pink', 'aria-hidden': 'true' }),
-      artImg('nao-espreites', 'cover-peek'),
       h('span', { class: 'cover-av' },
         h('span', { class: 'av-calm', html: avatarSVG(face, bg, 96) }),
         h('span', { class: 'av-wow', html: avatarSVG(face, bg, 96, 'wow') })),

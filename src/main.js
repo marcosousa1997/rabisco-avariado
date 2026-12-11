@@ -66,7 +66,7 @@ render();
 
 // ilustrações dos momentos: pré-carregadas para não chegarem atrasadas (e ficam guardadas pelo service worker)
 setTimeout(() => {
-  for (const n of ['acertou', 'avariou', 'pousa-lapis', 'tempo', 'nao-espreites', 'espera']) {
+  for (const n of ['acertou', 'avariou', 'pousa-lapis', 'tempo', 'espera']) {
     const src = art(n); if (src) new Image().src = src;
   }
 }, 1500);

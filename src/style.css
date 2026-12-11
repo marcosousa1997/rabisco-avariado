@@ -664,7 +664,6 @@ button { cursor: pointer; }
 .cover.holding .cover-inner { animation: jitter .18s linear infinite; }
 @keyframes jitter { 25% { transform: translate(1px, -1px) rotate(.4deg); } 75% { transform: translate(-1px, 1px) rotate(-.4deg); } }
 .cover-inner { position: relative; }
-.art.cover-peek { position: absolute; top: 4px; right: 4px; width: 72px; transform: rotate(6deg); }
 @media (prefers-reduced-motion: reduce) { .cover.holding .cover-inner { animation: none; } }
 @media (max-height: 700px) { .cover-av { width: 72px; height: 72px; } .cover-av svg { width: 72px; height: 72px; } .screen.pass .cover-inner { padding-top: 16px; padding-bottom: 12px; } }
 
