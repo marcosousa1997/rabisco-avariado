@@ -313,7 +313,14 @@ function waiting(root, ctx, st0) {
     }));
     wasDone = done;
     const hostP = st.players.find((p) => p.uid === r.host);
+    // entrou a meio com outra identidade: pode recuperar o lugar de um jogador ausente com o mesmo nome
+    const base = (st.players.find((q) => q.uid === st.me.uid)?.name || '').replace(/ \d+$/, '').trim().toLowerCase();
+    const meus = spec ? seated.filter((p) => p.away && p.name.trim().toLowerCase() === base) : [];
     actions.replaceChildren(...[
+      ...meus.map((p) => h('button', { class: 'btn', onClick: async () => {
+        try { await api.reclaim(ctx.code, p.uid); toast('De volta ao teu lugar!'); } catch (e) { toast(friendly(e)); }
+        ctx.refresh();
+      } }, `És ${p.name}? Voltar ao teu lugar`)),
       ctx.host && h('button', { class: 'btn btn-ghost', onClick: async () => { await run(() => api.advance(ctx.code, r.step)); ctx.refresh(); } }, 'Avançar para todos'),
       !ctx.host && hostP?.away && h('button', { class: 'btn btn-ghost', onClick: async () => { const ok = await run(() => api.takeHost(ctx.code)); toast(ok ? 'Agora és o anfitrião' : 'O anfitrião ainda está por aí'); ctx.refresh(); } }, 'O anfitrião sumiu. Assumir')
     ].filter(Boolean));
@@ -327,10 +334,17 @@ function waiting(root, ctx, st0) {
         !spec && (artImg('espera', 'spot wait-art') || h('div', { class: 'wait-pencil', html: PENCIL_SVG })),
         h('h1', { class: 'title sm' }, spec ? 'A ver a partida' : 'Boa! Já entregaste.'),
         h('p', { class: 'lead sm' }, spec ? 'Entraste a meio. Juntas-te na próxima partida.' : 'À espera dos outros…'),
-        info, list, actions))
+        info, list, actions,
+        h('p', { class: 'room-code' }, 'Sala ', h('b', null, ctx.code), ' · ', h('button', { type: 'button', class: 'linkish', onClick: () => shareRoom(ctx.code) }, 'enviar link'))))
   );
   fill();
   return { update(s) { st = s; fill(); }, destroy() { clearInterval(iv); } };
+}
+
+async function shareRoom(code) {
+  const link = inviteLink(code);
+  if (navigator.share) { try { await navigator.share({ title: 'Rabisco Avariado', text: `Entra na minha sala: ${code}`, url: link }); return; } catch { return; } }
+  try { await navigator.clipboard.writeText(link); toast('Link copiado'); } catch { toast(link); }
 }
 
 // ---------------- palavra ----------------

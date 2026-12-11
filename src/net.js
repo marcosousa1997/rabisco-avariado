@@ -47,6 +47,7 @@ export const api = {
   join: (code, name) => rpc('rb_join', { p_code: code, p_name: name }),
   leave: (code) => rpc('rb_leave', { p_code: code }),
   ping: (code) => rpc('rb_ping', { p_code: code }),
+  reclaim: (code, target) => rpc('rb_reclaim', { p_code: code, p_target: target }),
   start: (code) => rpc('rb_start', { p_code: code }),
   setCard: (code, options) => rpc('rb_set_card', { p_code: code, p_options: options }),
   settings: (code, s) => rpc('rb_set_settings', { p_code: code, p_settings: s }),
