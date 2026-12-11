@@ -16,6 +16,7 @@ import { scores } from './screens/scores.js';
 import { keepAwake } from './wake.js';
 import { online, O } from './screens/online.js';
 import { flipTo, wantsBack } from './flip.js';
+import { art } from './art.js';
 
 const root = document.getElementById('app');
 let cleanup = null;
@@ -62,6 +63,13 @@ loadState();
   }
 }
 render();
+
+// ilustrações dos momentos: pré-carregadas para não chegarem atrasadas (e ficam guardadas pelo service worker)
+setTimeout(() => {
+  for (const n of ['acertou', 'avariou', 'pousa-lapis', 'tempo', 'nao-espreites', 'espera']) {
+    const src = art(n); if (src) new Image().src = src;
+  }
+}, 1500);
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').then((reg) => {

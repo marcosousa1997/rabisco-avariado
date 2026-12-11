@@ -30,7 +30,7 @@ export function reveal(root) {
 
   let footer;
   if (!all) {
-    footer = h('button', { class: 'btn', onClick: revealNext }, `Mostrar seguinte (${pages.length - shown})`);
+    footer = h('button', { class: 'btn', onClick: revealNext }, 'Mostrar seguinte ', h('span', { class: 'count' }, pages.length - shown));
   } else {
     const last = pages[pages.length - 1];
     const { auto: autoHit, hit } = finalHit(book, g.judge);

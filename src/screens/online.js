@@ -526,7 +526,7 @@ function revealScreen(root, ctx, st0) {
     const hostP = st.players.find((p) => p.uid === r.host);
     const takeBtn = !isHost && hostP?.away && h('button', { class: 'btn btn-ghost', onClick: async () => { const ok = await run(() => api.takeHost(ctx.code)); toast(ok ? 'Agora és o anfitrião' : 'O anfitrião ainda está por aí'); ctx.refresh(); } }, 'O anfitrião sumiu. Assumir');
     if (!all) {
-      footer = isHost ? h('button', { class: 'btn', onClick: () => setRev(bi * 100 + shown + 1) }, `Mostrar seguinte (${pages.length - shown})`) : [h('p', { class: 'sumline' }, 'O anfitrião mostra a página seguinte…'), takeBtn];
+      footer = isHost ? h('button', { class: 'btn', onClick: () => setRev(bi * 100 + shown + 1) }, 'Mostrar seguinte ', h('span', { class: 'count' }, pages.length - shown)) : [h('p', { class: 'sumline' }, 'O anfitrião mostra a página seguinte…'), takeBtn];
     } else {
       const last = pages[pages.length - 1];
       const { auto: autoHit, hit } = finalHit(book, judge);
