@@ -2,6 +2,7 @@
 import { h, icon, timerRing, stampOverlay } from '../ui.js';
 import { COLORS, DrawingPad, renderDrawing } from '../draw.js';
 import { play, buzz } from '../sfx.js';
+import { catColor } from '../palette.js';
 
 const TAPE = () => [h('span', { class: 'tape tl', 'aria-hidden': 'true' }), h('span', { class: 'tape tr', 'aria-hidden': 'true' })];
 
@@ -49,7 +50,7 @@ export function taskUI(o) {
         h('button', { type: 'button', class: 'tool', 'aria-label': 'Limpar tudo', onClick: () => pad.clear() }, icon('trash'))));
     screen.append(
       h('div', { class: 'task-top' },
-        h('div', { class: 'wordcard' }, h('small', null, `DESENHA · ${o.stepLabel}`), h('b', { class: 'hand' + (o.word.length > 16 ? ' xl' : o.word.length > 11 ? ' lg' : '') }, o.word), o.hint && h('span', { class: 'wc-cat' }, o.hint)),
+        h('div', { class: 'wordcard' }, h('small', null, `DESENHA · ${o.stepLabel}`), h('b', { class: 'hand' + (o.word.length > 16 ? ' xl' : o.word.length > 11 ? ' lg' : '') }, o.word), o.hint && h('span', { class: 'wc-cat', style: { '--wc': catColor(o.hint) } }, o.hint)),
         clock, fsBtn),
       h('div', { class: 'fullbar' },
         h('button', { class: 'icon-btn', 'aria-label': 'Sair do ecrã completo', onClick: () => fsBtn.click() }, icon('shrink')),
@@ -62,6 +63,7 @@ export function taskUI(o) {
       mount() {
         pad = new DrawingPad(box, { drawing: o.drawing, onChange: o.onChange, adapt: true });
         box.firstChild?.append(...TAPE());
+        if (o.hint) box.querySelectorAll('.tape').forEach((t) => { t.style.background = catColor(o.hint) + 'D9'; });
         cleanups.push(() => pad.destroy());
       },
       destroy() { cleanups.forEach((f) => f()); }
@@ -74,10 +76,11 @@ export function taskUI(o) {
   const canvas = h('canvas', { role: 'img', 'aria-label': 'Desenho de outro jogador' });
   const frame = h('div', { class: 'pad-frame' }, canvas, ...TAPE());
   box.append(frame);
+  if (o.hint) frame.querySelectorAll('.tape').forEach((t) => { t.style.background = catColor(o.hint) + 'D9'; });
   const inp = h('input', { id: 'palpite', class: 'input big', type: 'text', maxlength: 30, autocomplete: 'off', autocapitalize: 'sentences', placeholder: 'Escreve o teu palpite', value: o.text || '',
     onInput: (e) => o.onText(e.target.value), onKeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); o.onDone(false); } } });
   const screen = h('main', { class: 'screen task guess' },
-    h('div', { class: 'task-top' }, h('div', { class: 'wordcard q' }, h('small', null, `ADIVINHA · ${o.stepLabel}`), h('b', { class: 'hand' }, 'O que é isto?'), o.hint && h('span', { class: 'wc-cat' }, 'Dica: ' + o.hint)), clock),
+    h('div', { class: 'task-top' }, h('div', { class: 'wordcard q' }, h('small', null, `ADIVINHA · ${o.stepLabel}`), h('b', { class: 'hand' }, 'O que é isto?'), o.hint && h('span', { class: 'wc-cat', style: { '--wc': catColor(o.hint) } }, 'Dica: ' + o.hint)), clock),
     box,
     h('div', { class: 'field' }, h('label', { class: 'label', for: 'palpite' }, 'O teu palpite'), inp),
     h('button', { class: 'btn blue', onClick: () => o.onDone(false) }, 'Entregar palpite'));

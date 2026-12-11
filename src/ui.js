@@ -222,3 +222,5 @@ export function countUp(el, to, ms = 900, delay = 0) {
 // Zig-zag de "avaria" entre duas páginas da revelação.
 export const BREAK_SVG = '<svg aria-hidden="true" width="74" height="30" viewBox="0 0 74 30"><path class="zz" d="M4 6 L16 26 L28 6 L40 26 L52 6 L64 22" fill="none" stroke="#FF6B5A" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/></svg>';
 export const LINK_SVG = '<svg aria-hidden="true" width="20" height="22" viewBox="0 0 20 22"><path d="M10 0 V22" stroke="currentColor" stroke-width="3" stroke-dasharray="4 4"/></svg>';
+
+export const CHECK_SVG = '<svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16" fill="#FFD447" stroke="#1E1B2E" stroke-width="3"/><path d="M12 21 l6 6 l11 -14" fill="none" stroke="#1E1B2E" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';

@@ -1,5 +1,6 @@
 import { S, persist } from '../state.js';
-import { h } from '../ui.js';
+import { h, CHECK_SVG } from '../ui.js';
+import { catColor } from '../palette.js';
 import { play } from '../sfx.js';
 import { submitWord } from '../game.js';
 import { evaluate, statusEl } from './catcheck.js';
@@ -39,10 +40,12 @@ export function word(root) {
               return h('button', {
                 type: 'button', role: 'radio', 'aria-checked': String(i === picked),
                 class: 'opt' + (i === picked ? ' on' : '') + (bonus ? ' bonus' : ''),
+                style: { '--wc': catColor(o) },
                 onClick: () => { picked = i; extra = ''; confirmed = false; play('pop'); draw(); }
               },
                 h('span', { class: 'opt-label' }, o.kind === 'word' ? o.cat : o.kind === 'cat' ? 'Bónus · categoria' : 'Bónus · palavra livre'),
-                h('span', { class: 'hand opt-text' }, o.text)
+                h('span', { class: 'hand opt-text' }, o.text),
+                i === picked && h('span', { class: 'opt-check', html: CHECK_SVG })
               );
             })
           ),

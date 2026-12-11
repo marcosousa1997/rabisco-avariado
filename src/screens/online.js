@@ -1,6 +1,6 @@
 // Modo online: menu, lobby, jogo sincronizado e revelação controlada pelo anfitrião.
 import { S } from '../state.js';
-import { h, icon, fmtTime, PLAYER_COLORS, PENCIL_SVG, codeTiles, avatar, faceFromName, FACES, typewriter, BREAK_SVG, LINK_SVG } from '../ui.js';
+import { h, icon, fmtTime, PLAYER_COLORS, PENCIL_SVG, codeTiles, avatar, faceFromName, FACES, typewriter, BREAK_SVG, LINK_SVG, CHECK_SVG } from '../ui.js';
 import { flipTo } from '../flip.js';
 import { api, watchRoom, ensureSession, friendly } from '../net.js';
 import { drawCard, stepType, finalHit, pairHit, finalKey, pairKey, catKey, scoreDetail, awardStats, mergeAwardStats } from '../engine.js';
@@ -13,6 +13,8 @@ import { openAvatarPicker } from './avatarpicker.js';
 import { finaleScreen, pointCards } from './finale.js';
 import { stagePages, verdictStamp } from './stage.js';
 import { keepAwake } from '../wake.js';
+import { artImg } from '../art.js';
+import { catColor } from '../palette.js';
 import { SEG } from './setup.js';
 
 const KEY = 'rabisco:online';
@@ -77,6 +79,7 @@ function menu(root) {
     h('main', { class: 'screen scroll' },
       h('button', { class: 'back', onClick: () => { O.prefill = ''; S.view = 'home'; S.render(); } }, icon('back'), 'Voltar'),
       h('h1', { class: 'title' }, 'Salas online'),
+      artImg('online', 'spot'),
       h('p', { class: 'lead sm' }, O.prefill ? `Foste convidado para a sala ${O.prefill}. Escreve o teu nome e entra.` : 'Cada pessoa joga no seu telemóvel. Sem contas: só um nome.'),
       h('div', { class: 'field' }, h('label', { class: 'label', for: 'oname' }, 'O teu nome'), nameIn),
       O.prefill
@@ -309,7 +312,7 @@ function waiting(root, ctx, st0) {
     h('main', { class: 'screen' },
       h('div', { class: 'topbar' }, h('span', null, `Ronda ${r0.round} de ${r0.settings.rounds || 1}`), r0.deadline ? h('span', { class: 'clock' }, icon('clock'), timeEl) : h('span', { class: 'clock calm' }, 'Sem limite de tempo')),
       h('div', { class: 'wait-body' },
-        !spec && h('div', { class: 'wait-pencil', html: PENCIL_SVG }),
+        !spec && (artImg('espera', 'spot wait-art') || h('div', { class: 'wait-pencil', html: PENCIL_SVG })),
         h('h1', { class: 'title sm' }, spec ? 'A ver a partida' : 'Boa! Já entregaste.'),
         h('p', { class: 'lead sm' }, spec ? 'Entraste a meio. Juntas-te na próxima partida.' : 'À espera dos outros…'),
         info, list, actions))
@@ -365,9 +368,10 @@ function wordScreen(root, ctx, st0) {
         h('div', { class: 'card' },
           h('div', { class: 'card-head' }, h('span', { class: 'hand' }, 'O teu cartão')),
           h('div', { class: 'opts-col' + (dealt ? '' : ' deal'), role: 'radiogroup', 'aria-label': 'Opções do cartão' },
-            card.map((o, i) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(i === picked), class: 'opt' + (i === picked ? ' on' : '') + (o.kind !== 'word' ? ' bonus' : ''), onClick: () => { picked = i; extra = ''; confirmed = false; draw(); } },
+            card.map((o, i) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(i === picked), class: 'opt' + (i === picked ? ' on' : '') + (o.kind !== 'word' ? ' bonus' : ''), style: { '--wc': catColor(o) }, onClick: () => { picked = i; extra = ''; confirmed = false; draw(); } },
               h('span', { class: 'opt-label' }, o.kind === 'word' ? o.cat : o.kind === 'cat' ? 'Bónus · categoria' : 'Bónus · palavra livre'),
-              h('span', { class: 'hand opt-text' }, o.text)))),
+              h('span', { class: 'hand opt-text' }, o.text),
+              i === picked && h('span', { class: 'opt-check', html: CHECK_SVG })))),
           needs && h('div', { class: 'field' },
             h('label', { class: 'label', for: 'extra' }, sel.kind === 'cat' ? 'Qual? Escolhe uma' : 'A tua palavra'),
             h('input', { id: 'extra', class: 'input', type: 'text', maxlength: 30, autocomplete: 'off', placeholder: sel.hint, value: extra, onInput: (e) => { extra = e.target.value; confirmed = false; refresh(); } }), status)),

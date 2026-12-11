@@ -2,6 +2,7 @@
 import { h, avatar, podium, confetti, countUp } from '../ui.js';
 import { groupDetail } from '../engine.js';
 import { play, buzz } from '../sfx.js';
+import { artImg } from '../art.js';
 
 const reduce = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
@@ -48,21 +49,21 @@ export function awardsBlock(stats, who) {
   if (stats.picasso.length) {
     const v = stats.drawHits[stats.picasso[0]];
     cards.push(h('div', { class: 'award gold' },
-      h('span', { class: 'aw-ico', html: '<svg width="50" height="50" viewBox="0 0 54 54" aria-hidden="true"><path d="M12 6h30v12a15 15 0 01-30 0z" fill="#fff" stroke="#1E1B2E" stroke-width="3.5"/><path d="M12 10H5a8 8 0 008 10M42 10h7a8 8 0 01-8 10M27 33v8M17 48h20l-3-7H20z" fill="none" stroke="#1E1B2E" stroke-width="3.5" stroke-linejoin="round"/></svg>' }),
+      h('span', { class: 'aw-ico' }, artImg('picasso', '', '') || h('span', { html: '<svg width="50" height="50" viewBox="0 0 54 54" aria-hidden="true"><path d="M12 6h30v12a15 15 0 01-30 0z" fill="#fff" stroke="#1E1B2E" stroke-width="3.5"/><path d="M12 10H5a8 8 0 008 10M42 10h7a8 8 0 01-8 10M27 33v8M17 48h20l-3-7H20z" fill="none" stroke="#1E1B2E" stroke-width="3.5" stroke-linejoin="round"/></svg>' })),
       h('div', null, h('small', null, 'PICASSO DA NOITE'), h('b', { class: 'hand' }, names(stats.picasso)), h('span', null, `${v} ${v === 1 ? 'desenho adivinhado' : 'desenhos adivinhados'}`)),
       avatar(who(stats.picasso[0]).face, who(stats.picasso[0]).bg, 44)));
   }
   if (stats.detective.length) {
     const v = stats.guessHits[stats.detective[0]];
     cards.push(h('div', { class: 'award' },
-      h('span', { class: 'aw-ico', html: '<svg width="44" height="44" viewBox="0 0 46 46" aria-hidden="true"><circle cx="19" cy="19" r="12" fill="#9DB4FF" stroke="#1E1B2E" stroke-width="3.5"/><path d="M28 28l12 12" stroke="#1E1B2E" stroke-width="5" stroke-linecap="round"/></svg>' }),
+      h('span', { class: 'aw-ico' }, artImg('detetive', '', '') || h('span', { html: '<svg width="44" height="44" viewBox="0 0 46 46" aria-hidden="true"><circle cx="19" cy="19" r="12" fill="#9DB4FF" stroke="#1E1B2E" stroke-width="3.5"/><path d="M28 28l12 12" stroke="#1E1B2E" stroke-width="5" stroke-linecap="round"/></svg>' })),
       h('div', null, h('small', null, 'DETETIVE'), h('b', { class: 'hand' }, names(stats.detective)), h('span', null, `${v} ${v === 1 ? 'palpite certo' : 'palpites certos'}`)),
       avatar(who(stats.detective[0]).face, who(stats.detective[0]).bg, 44)));
   }
   if (stats.worst) {
     const t = stats.worst.texts.filter((x, k, a) => !k || String(x).toLowerCase().trim() !== String(a[k - 1]).toLowerCase().trim()).slice(0, 4);
     cards.push(h('div', { class: 'award break' },
-      h('span', { class: 'aw-ico', html: '<svg width="44" height="44" viewBox="0 0 46 46" aria-hidden="true"><path d="M4 30 L14 10 L22 26 L30 8 L42 30" fill="none" stroke="#FF6B5A" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/></svg>' }),
+      h('span', { class: 'aw-ico' }, artImg('maior-avaria', '', '') || h('span', { html: '<svg width="44" height="44" viewBox="0 0 46 46" aria-hidden="true"><path d="M4 30 L14 10 L22 26 L30 8 L42 30" fill="none" stroke="#FF6B5A" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/></svg>' })),
       h('div', null, h('small', null, 'MAIOR AVARIA'), h('span', null, `O livro de ${who(stats.worst.owner).name}`),
         h('p', { class: 'chain hand' }, t.map((x, k) => [k ? h('i', null, '→') : null, h('em', { class: k === 0 ? 'first' : '' }, x)])))));
   }
