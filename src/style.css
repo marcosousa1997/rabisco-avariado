@@ -698,3 +698,11 @@ button { cursor: pointer; }
 .room-code { margin: 14px 0 0; text-align: center; font-size: 14px; color: var(--muted); }
 .room-code b { letter-spacing: .12em; color: var(--ink); }
 .room-code .linkish { background: none; border: 0; padding: 0; font: inherit; font-weight: 800; color: var(--blue); text-decoration: underline; cursor: pointer; }
+
+.wait-body { justify-content: safe center; }
+.wait-body.many { gap: 6px; }
+.wait-body.many .art.wait-art { width: 104px; }
+.wait-body.many .title.sm { font-size: 30px; }
+.wait-body.many .waitlist { gap: 10px 8px; }
+@media (max-height: 700px) { .wait-body.many .art.wait-art { display: none; } }
+.wait-body.lots .art.wait-art { display: none; }

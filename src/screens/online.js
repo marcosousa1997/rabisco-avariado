@@ -328,9 +328,10 @@ function waiting(root, ctx, st0) {
   }
   const r0 = st.room;
   root.replaceChildren(
-    h('main', { class: 'screen' },
+    h('main', { class: 'screen scroll' },
       h('div', { class: 'topbar' }, h('span', null, `Ronda ${r0.round} de ${r0.settings.rounds || 1}`), r0.deadline ? h('span', { class: 'clock' }, icon('clock'), timeEl) : h('span', { class: 'clock calm' }, 'Sem limite de tempo')),
-      h('div', { class: 'wait-body' },
+      // com mais de 3 jogadores a mesa ocupa duas filas: a ilustração encolhe para o botão caber
+      h('div', { class: 'wait-body' + ((n) => (n > 3 ? ' many' : '') + (n > 6 ? ' lots' : ''))(st0.players.filter((p) => p.seat != null).length) },
         !spec && (artImg('espera', 'spot wait-art') || h('div', { class: 'wait-pencil', html: PENCIL_SVG })),
         h('h1', { class: 'title sm' }, spec ? 'A ver a partida' : 'Boa! Já entregaste.'),
         h('p', { class: 'lead sm' }, spec ? 'Entraste a meio. Juntas-te na próxima partida.' : 'À espera dos outros…'),
