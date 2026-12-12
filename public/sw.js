@@ -1,7 +1,7 @@
 // Service worker simples: a app abre sem rede depois da primeira visita.
 // Páginas: rede primeiro (para receber atualizações), com a cópia guardada como reserva.
 // Restantes ficheiros: respondem logo da cópia e atualizam em segundo plano.
-const VERSION = 'rabisco-v22';
+const VERSION = 'rabisco-v23';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192-v3.png'];
 
 self.addEventListener('install', (e) => {
